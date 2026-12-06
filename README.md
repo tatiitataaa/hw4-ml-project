@@ -4,7 +4,7 @@ Day-ahead forecasting of hourly Bluebikes pickups at 20 stations around MIT, wit
 three stations near Graduate Junction: **MIT Vassar St (M32042)**, **Sidney Research Campus / Erie St
 at Waverly (M32047)** and **MIT at Mass Ave / Amherst St (M32006)**.
 
-**Webpage:** published from `docs/` with GitHub Pages (link in the repository's About section).
+**Webpage:** https://tatiitataaa.github.io/hw4-ml-project/ (published from `docs/` with GitHub Pages)
 
 ## Result (held-out test data, Jan to Oct 2026)
 
