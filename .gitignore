@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets — never commit API keys
+.env
+*.key
+secrets*
+
+# OS / editor
+.DS_Store
+.vscode/
