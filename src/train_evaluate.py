@@ -48,8 +48,8 @@ def make_ridge():
     return make_pipeline(pre, Ridge(alpha=1.0))
 
 
-def make_gbm(**kw):
-    cat_mask = [c in ("station_code",) for c in FEATURES]
+def make_gbm(features=FEATURES, **kw):
+    cat_mask = [c == "station_code" for c in features]
     return HistGradientBoostingRegressor(loss="poisson", categorical_features=cat_mask,
                                          random_state=SEED, **kw)
 
@@ -106,7 +106,8 @@ def evaluate(test, preds):
 def plot_figures(test, preds, importances, results):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     colors = {"Same hour last week": "#9aa0a6", "Weekday-hour average": "#5f6368",
-              "Ridge regression": "#f4a73b", "Gradient boosting": "#1a73e8"}
+              "Ridge regression": "#f4a73b", "Gradient boosting (no weather)": "#8ab4f8",
+              "Gradient boosting": "#1a73e8"}
 
     # 1. Overall MAE per model
     fig, ax = plt.subplots(figsize=(7, 3.5))
@@ -166,11 +167,16 @@ def main():
     trval = pd.concat([train, val])
     gbm = make_gbm(**best).fit(trval[FEATURES], trval["pickups"])
     ridge = make_ridge().fit(trval[FEATURES], trval["pickups"])
+    # Ablation: the main model uses *observed* weather, but a real day-ahead forecast would only
+    # have a weather *forecast*. Training without weather gives a lower bound on its value.
+    no_wx = [c for c in FEATURES if c not in WEATHER_COLS]
+    gbm_no_wx = make_gbm(no_wx, **best).fit(trval[no_wx], trval["pickups"])
 
     preds = {
         "Same hour last week": test["lag_168h"].to_numpy(),
         "Weekday-hour average": baseline_hist_mean(trval, test),
         "Ridge regression": np.clip(ridge.predict(test[FEATURES]), 0, None),
+        "Gradient boosting (no weather)": gbm_no_wx.predict(test[no_wx]),
         "Gradient boosting": gbm.predict(test[FEATURES]),
     }
     results = evaluate(test, preds)

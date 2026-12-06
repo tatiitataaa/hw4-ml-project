@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bikes at Vassar Street</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an analysis report for classmates and instructors
+   IDEA a station departure board: what each hour at my three MIT stations looks like, forecast vs reality
+   PICTURE a full-width week chart of hourly pickups, actual vs model vs rule of thumb, rain hours marked, browsable
+   COLOUR white ground, near-black ink, bike-share blue for the model, warm red accent for rain/failures, greys for baselines
+   TYPE Archivo wide 800 for headings and big numbers + Inter for text
+   LAYOUT title and finding across the top, key figures in one ruled row, chart full width beneath; phone stacks the same order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1118);--ink:light-dark(#10141a,#e8edf3);--mute:light-dark(#5b6470,#9aa5b1);--rule:light-dark(#dfe3e8,#26303b);--blue:light-dark(#0a5bd3,#5c9dff);--blue2:light-dark(#e8f0fd,#13233b);--red:light-dark(#d4351c,#ff7a63);--grey:light-dark(#8a939e,#7d8894);--panel:light-dark(#f5f7fa,#121a24)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,.big{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:112%;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800;max-width:18ch}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:14px;max-width:30ch}
+h3{font-size:18px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--blue)}
+.lede{font-size:18px;margin-top:16px;max-width:62ch}
+.byline{color:var(--mute);font-size:14px;margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));border-top:3px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:28px}
+.figs div{padding:14px 16px 14px 0}
+.big{font-size:clamp(28px,3.4vw,40px);font-weight:800;white-space:nowrap}
+.big.blue{color:var(--blue)}
+.figs span{display:block;color:var(--mute);font-size:14px;line-height:1.35;margin-top:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:26px 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font:500 15px Inter,sans-serif;padding:9px 14px;min-height:44px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.tabs button:hover{border-color:var(--blue)}
+.tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tabs button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.week{display:flex;align-items:center;gap:10px;flex:1 1 300px}
+.week input{flex:1;accent-color:var(--blue);height:44px}
+.week output{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.weekstat{font-size:15px;margin-top:8px;color:var(--mute)}
+.weekstat b{color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.mini{position:relative;height:190px}
+.mini>svg{position:absolute;inset:0;width:100%;height:100%}
+.card h3{margin-top:0}
+.card p{font-size:15px;color:var(--mute);margin:6px 0 0}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px 20px}
+.alt{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.win td{font-weight:600;color:var(--blue)}
+.split{display:flex;height:44px;border-radius:6px;overflow:hidden;margin:10px 0 6px;font-size:13px;font-weight:600}
+.split div{display:flex;align-items:center;padding:0 10px;color:#fff;white-space:nowrap;overflow:hidden}
+.split .tr{background:var(--grey)}
+.split .va{background:color-mix(in srgb,var(--blue) 55%,var(--grey))}
+.split .te{background:var(--blue)}
+img{max-width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:6px;background:#fff}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;font-size:14px}
+ul{padding-left:20px;max-width:68ch}
+li{margin-bottom:6px}
+.fail{color:var(--red);font-weight:600}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+#err{color:var(--red)}
+.top{display:grid;gap:8px}
+@media(min-width:1000px){.top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:48px;align-items:end}.top .figs{grid-template-columns:1fr 1fr;margin-top:0}}
+@media(max-width:820px){.cols3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{min-height:300px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><div>
+  <h1>Will there be a bike at Vassar Street tomorrow?</h1>
+  <p class="lede">I forecast the next day's hourly Bluebikes pickups at 20 stations around MIT. On ten months of 2026 data the model never saw, gradient boosting is <b id="gain">…</b> more accurate than the best rule of thumb, and it is best exactly when the rule fails: rainy hours and rush-hour peaks.</p>
+  <p class="byline">HW4 · AI-assisted machine learning project · data April 2023 to October 2026 · <a id="repo" href="https://github.com/">source code and data on GitHub</a></p>
+  </div>
+  <div class="figs">
+    <div><div class="big blue" id="f-gbm">…</div><span>gradient boosting error, pickups per station-hour</span></div>
+    <div><div class="big" id="f-base">…</div><span>best non-AI rule (weekday-hour average)</span></div>
+    <div><div class="big" id="f-trips">…</div><span>trips cleaned to build the dataset</span></div>
+    <div><div class="big" id="f-test">…</div><span>held-out test station-hours, Jan to Oct 2026</span></div>
+  </div></div>
+
+  <div class="ctrl">
+    <div class="tabs" id="tabs" role="group" aria-label="Station"></div>
+    <label class="week" for="wk"><span class="sr">Week</span><input type="range" id="wk" min="0" max="41" value="39"><output id="wkout"></output></label>
+  </div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Actual pickups</span><span><i style="background:var(--blue);height:4px"></i>Gradient boosting forecast</span><span><i style="background:repeating-linear-gradient(90deg,var(--grey) 0 5px,transparent 5px 8px)"></i>Weekday-hour average (non-AI)</span><span><i style="background:color-mix(in srgb,var(--blue) 25%,transparent);height:10px"></i>Rain over 1 mm/h</span></div>
+  <div class="fig" id="chart" role="img" aria-label="Hourly pickups for the selected station and week"><svg></svg></div>
+  <p class="weekstat" id="weekstat"></p>
+  <p id="err"></p>
+</div></header>
+
+<section class="band alt"><div class="wrap">
+  <h2>My three stations: home in the morning, campus in the evening</h2>
+  <p>I live at Graduate Junction and ride from these three stations. Their average day shows who uses them. Vassar St and Sidney/Erie peak at 8am on weekdays, when residents leave home; Mass Ave/Amherst, in front of Building 7, peaks at 5pm, when people leave campus.</p>
+  <div class="cols3" id="profiles"></div>
+  <h3>Forecast error at each station, test period 2026</h3>
+  <div class="scroll"><table id="t-focus"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>The problem, and why it needs machine learning</h2>
+    <p>Bluebikes stations run empty in the morning rush and fill up in the evening. The operator sends trucks to move bikes, and riders like me want to know whether a bike will be there. Both need a forecast of how many bikes will be taken each hour tomorrow.</p>
+    <p>Without AI you can use a rule of thumb: "same as last week" or "the average for this weekday and hour". These rules know the weekly rhythm but nothing else. Real demand also depends on temperature, rain, holidays, the MIT semester and recent trends, all at once and non-linearly: rain at 8am matters more than rain at 3am, and a warm Saturday is different from a warm Tuesday. Learning these interactions from 2.2 million rides is what a model can do and a hand-written rule cannot.</p>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Input → output</h3>
+    <p><b>Input</b> for one station and one hour of tomorrow:</p>
+    <ul>
+      <li>station identity</li>
+      <li>hour of day, weekday, month, weekend, Massachusetts holiday, MIT term or break</li>
+      <li>weather: temperature, precipitation, snowfall, wind, humidity</li>
+      <li>history known a day ahead: pickups 24 h ago, 168 h ago, and the average of the same hour over the past 4 weeks</li>
+    </ul>
+    <p><b>Output:</b> the expected number of pickups in that hour (a count, 0 or more).</p>
+    <p><b>Labels:</b> the real pickup counts from the trip records. No manual labelling needed.</p>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Data: 16.7 million public trip records, cleaned to one table</h2>
+  <div class="cols">
+    <div>
+      <p><b>Trips:</b> <a href="https://bluebikes.com/system-data">Bluebikes System Data</a>, monthly CSV files of every trip (start/end time and station, bike type, member or casual), downloaded from the public bucket <a href="https://s3.amazonaws.com/hubway-data/index.html">s3.amazonaws.com/hubway-data</a>.</p>
+      <p><b>Weather:</b> hourly observations for MIT from the <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo historical weather API</a>.</p>
+      <p><b>Calendar:</b> Massachusetts public holidays (Python <code>holidays</code> package) and MIT term dates from the <a href="https://registrar.mit.edu/calendar">MIT Registrar</a>.</p>
+      <p>January to March 2023 use an older file format with different station IDs, so the dataset starts in April 2023.</p>
+    </div>
+    <div class="scroll"><table id="t-clean"></table></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Model choice: gradient-boosted trees over a linear model</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Model</th><th>Why consider it</th><th>Tradeoff</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td><b>Gradient boosting</b> (scikit-learn HistGradientBoosting, Poisson loss)</td><td>Learns interactions such as hour × weekday × rain automatically; Poisson loss suits counts; handles missing lag values when a station was closed; fast on 480k rows.</td><td>Less transparent than a linear model; needs tuning; can extrapolate poorly to conditions never seen.</td><td><b>Main model.</b> Tuned on the 2025 validation period: learning rate <span id="p-lr"></span>, <span id="p-leaf"></span> leaves, <span id="p-it"></span> trees.</td></tr>
+      <tr><td><b>Ridge regression</b> with one-hot hour, weekday, month and station</td><td>Simple, fast, interpretable coefficients; a strong baseline for ML.</td><td>Each effect is additive, so it can't learn that rain matters more at rush hour; can predict negative counts (clipped to 0).</td><td>Comparison model.</td></tr>
+      <tr><td>Recurrent neural network (LSTM) or SARIMA time-series model</td><td>Designed for sequences.</td><td>Need much more tuning, one model per station (SARIMA) or a GPU (LSTM), and are hard to explain; trees usually match them on tabular hourly demand.</td><td>Not used.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Evaluation: tested on ten months the model never saw</h2>
+  <p>Shuffling hours randomly into train and test would leak the future: the model would see Tuesday's data when predicting Monday. Instead the data is split by time. Tuning happened only on the validation period; the test period was used once, for the final numbers below.</p>
+  <div class="split" id="split"></div>
+  <p style="font-size:14px;color:var(--mute)">Hours when a station was closed (no pickups and no drop-offs all day) are excluded, so a closed station does not count as "zero demand".</p>
+  <p><b>Metrics.</b> <b>MAE</b> (mean absolute error) is the average number of bikes the forecast is off by in an hour, which is easy to interpret for an operator. <b>RMSE</b> punishes large misses more, which matters because a big miss at rush hour means an empty station. <b>Bias</b> shows whether a method over-forecasts (positive) or under-forecasts (negative).</p>
+  <div class="scroll"><table id="t-overall"></table></div>
+  <h3>Does the model only win because it knows the real weather?</h3>
+  <p>The model is given the weather that actually happened, but a real forecast for tomorrow would only have a weather <i>forecast</i>. To check how much this helps, I trained the same model without any weather inputs. It is still clearly better than both rules (<span id="nowx"></span>), so most of the gain comes from learning the calendar and history patterns. Weather mainly matters on rainy hours. In real use the true accuracy would lie between the two gradient-boosting rows.</p>
+  <h3>Where it wins and where it still fails (MAE by condition)</h3>
+  <div class="scroll"><table id="t-cond"></table></div>
+  <div class="cols" style="margin-top:24px">
+    <figure><img src="figures/mae_by_hour.png" alt="Error by hour of day: highest at 8am and 5pm for both methods, gradient boosting lower at every daytime hour" loading="lazy"><figcaption>Error by hour of day. Both methods struggle most at the 8am and 5pm peaks; the model's lead is largest there.</figcaption></figure>
+    <figure><img src="figures/feature_importance.png" alt="Permutation importance: hour of day, station and 4-week same-hour average matter most, then temperature" loading="lazy"><figcaption>What the model relies on: how much the error grows when one input is shuffled.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Where it still fails</h2>
+    <ul>
+      <li><span class="fail">Spikes it cannot know about.</span> Events, a class letting out or a group ride produce sudden jumps (19 pickups at Sidney/Erie at 7am on October 5) that no input describes.</li>
+      <li><span class="fail">Rush-hour peaks are under- or over-shot</span> by about 2 to 3 bikes per hour at my stations. Small in absolute terms, but at a 15-dock station it decides whether it runs empty.</li>
+      <li><span class="fail">Unusual periods.</span> Snowstorms, a station closed for repairs, or the first days after the semester starts are rare in the training data.</li>
+      <li><span class="fail">It predicts demand, not availability.</span> If a station is empty, nobody can take a bike, so the recorded pickups are lower than the true demand.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>How the code handles bad input</h2>
+    <ul>
+      <li><b>Cleaning:</b> unreadable timestamps, trips under 1 minute or over 24 hours, and trips with missing stations are removed and counted in a cleaning report. A file with an unexpected format stops the pipeline with a clear message instead of producing wrong numbers.</li>
+      <li><b>Prediction tool</b> (<code>src/predict.py</code>): rejects unknown or ambiguous station names (listing the valid ones), unreadable dates, dates too far ahead for a day-ahead forecast or without 4 weeks of history, and impossible weather values such as negative rain. Missing weather falls back to the historical average for that month and hour, with a warning.</li>
+      <li><b>Closed stations</b> become missing values, not zeros; the model handles missing values natively.</li>
+      <li>19 automated tests in <code>tests/test_predict.py</code> check these cases.</li>
+    </ul>
+    <pre>$ python src/predict.py --station Harvard --date 2026-10-15
+Error: Unknown station 'Harvard'. Valid stations: M32042 (MIT Vassar St), ...</pre>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+  <div>
+    <h2>Limitations</h2>
+    <ul>
+      <li>Observed weather is used in place of a weather forecast (see the no-weather check above).</li>
+      <li>The test period covers January to October 2026; November and December, with exams, holidays and snow, are not tested.</li>
+      <li>MIT term dates are approximate and treated as one on/off flag; move-in week, exam weeks and events like the Boston Marathon are not modelled separately.</li>
+      <li>Only 20 stations in one area; the results may not hold for other parts of Boston.</li>
+      <li>Pickups are a lower bound on demand when a station is empty, and dock availability data is not used.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Conclusion</h2>
+    <p>For day-ahead planning at MIT stations, a tuned gradient-boosting model clearly beats the reasonable non-AI rules and a linear model, at every one of my three stations and in every condition tested. The gain is real even without weather data, and it is largest when it matters most: rush hours and rain. A rule of thumb remains a decent fallback at night and on quiet days, where all methods are close.</p>
+    <h3>Reproduce the results</h3>
+    <pre>pip install -r requirements.txt
+python src/download_data.py
+python src/build_dataset.py
+python src/train_evaluate.py
+python src/export_web_data.py
+python -m pytest tests/</pre>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Data: Bluebikes System Data (Bluebikes Data License Agreement), Open-Meteo (CC BY 4.0). This is an independent student project and is not affiliated with Bluebikes, Lyft or the City of Boston. Built with help from Claude Code, an AI coding agent.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f2=v=>v.toFixed(2);
+const FOCUS=["M32042","M32047","M32006"];
+const SHORT={M32042:"MIT Vassar St",M32047:"Sidney / Erie St",M32006:"Mass Ave / Amherst St"};
+const MODELS=["Same hour last week","Weekday-hour average","Ridge regression","Gradient boosting (no weather)","Gradient boosting"];
+const WEEK0=96; // 2026-01-05 (first Monday) is 96 hours after the start
+let D=null,station="M32042";
+
+const table=(el,head,rows,win)=>{el.innerHTML="<thead><tr>"+head.map((h,i)=>`<th class="${i?"n":""}">${esc(h)}</th>`).join("")+"</tr></thead><tbody>"+rows.map(r=>`<tr class="${r[0]===win?"win":""}">`+r.map((c,i)=>`<td class="${i?"n":""}">${esc(c)}</td>`).join("")+"</tr>").join("")+"</tbody>"};
+
+function fill(){
+  const m=D.metrics,o=m.overall,g=o["Gradient boosting"].MAE,b=o["Weekday-hour average"].MAE;
+  $("gain").textContent=Math.round((1-g/b)*100)+"%";
+  $("f-gbm").textContent=f2(g);$("f-base").textContent=f2(b);
+  $("f-trips").textContent=(D.cleaning.rows_total/1e6).toFixed(1)+"M";
+  $("f-test").textContent=(m.split.n_test/1000).toFixed(0)+"k";
+  $("p-lr").textContent=m.gbm_params.learning_rate;$("p-leaf").textContent=m.gbm_params.max_leaf_nodes;$("p-it").textContent=m.gbm_params.max_iter;
+  $("nowx").textContent=`MAE ${f2(o["Gradient boosting (no weather)"].MAE)} vs ${f2(b)} for the best rule`;
+  table($("t-overall"),["Method","MAE","RMSE","Bias"],MODELS.map(k=>[k,f2(o[k].MAE),f2(o[k].RMSE),(o[k].bias>0?"+":"")+f2(o[k].bias)]),"Gradient boosting");
+  table($("t-cond"),["Condition","Hours","Last week","Weekday avg","Ridge","GB no weather","Gradient boosting"],Object.entries(m.by_condition).map(([k,v])=>[k,v.n_hours.toLocaleString("en-US"),...MODELS.map(x=>f2(v[x]))]));
+  const fs=m.focus_stations;
+  table($("t-focus"),["Station","Last week","Weekday avg","Ridge","GB no weather","Gradient boosting","Gain vs best rule"],Object.entries(fs).map(([k,v])=>{const best=Math.min(v["Same hour last week"].MAE,v["Weekday-hour average"].MAE);return[k.slice(7),...MODELS.map(x=>f2(v[x].MAE)),Math.round((1-v["Gradient boosting"].MAE/best)*100)+"%"]}));
+  const c=D.cleaning;
+  table($("t-clean"),["Cleaning step","Trips"],[["Trips in all files, Apr 2023 to Oct 2026",c.rows_total.toLocaleString("en-US")],["Removed: shorter than 1 minute (false starts)",c.dropped_under_1min.toLocaleString("en-US")],["Removed: longer than 24 hours (lost or broken bikes)",c.dropped_over_24h.toLocaleString("en-US")],["Pickups kept at the 20 MIT-area stations",c.mit_area_pickups_kept.toLocaleString("en-US")],["Station-days flagged closed",c.station_days_flagged_closed.toLocaleString("en-US")]]);
+  const sp=m.split,tot=sp.n_train+sp.n_val+sp.n_test;
+  $("split").innerHTML=[["tr","Train · Apr 2023 – Jun 2025",sp.n_train],["va","Validation · H2 2025",sp.n_val],["te","Test · Jan – Oct 2026",sp.n_test]].map(([c,l,n])=>`<div class="${c}" style="width:${(n/tot*100).toFixed(1)}%" title="${esc(l)}">${esc(l)}</div>`).join("");
+}
+
+function tabs(){
+  $("tabs").innerHTML=FOCUS.map(s=>`<button type="button" data-s="${s}" aria-pressed="${s===station}">${esc(SHORT[s])}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{station=b.dataset.s;tabs();draw()});
+}
+
+const svgChart=$("chart").querySelector("svg");
+function draw(){
+  if(!D)return;
+  const W=svgChart.clientWidth,H=svgChart.clientHeight,wk=+$("wk").value,i0=WEEK0+wk*168,S=D.stations[station];
+  const d0=new Date(2026,0,5+wk*7),d1=new Date(2026,0,11+wk*7),fmt=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  $("wkout").textContent=`${fmt(d0)} – ${fmt(d1)}, 2026`;
+  const sl=k=>S[k].slice(i0,i0+168),act=sl("actual"),gbm=sl("gbm"),avg=sl("avg"),rain=D.precip.slice(i0,i0+168);
+  const vals=[...act,...gbm,...avg].filter(v=>v!=null),ymax=Math.max(5,Math.ceil(Math.max(...vals)/5)*5);
+  const L=36,R=10,T=12,B=28,x=i=>L+(W-L-R)*i/167,y=v=>T+(H-T-B)*(1-v/ymax);
+  const path=a=>{let s="",pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return}s+=(pen?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1);pen=true});return s};
+  let g="";
+  rain.forEach((p,i)=>{if(p>1)g+=`<rect x="${x(i)-(W-L-R)/334}" y="${T}" width="${(W-L-R)/167+.5}" height="${H-T-B}" fill="color-mix(in srgb,var(--blue) 18%,transparent)"/>`});
+  const step=ymax/(H<320?2:4);
+  for(let v=0;v<=ymax;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`;
+  for(let d=0;d<7;d++){const dt=new Date(2026,0,5+wk*7+d),lab=dt.toLocaleDateString("en-US",W<520?{weekday:"narrow"}:{weekday:"short",day:"numeric"});g+=`<line x1="${x(d*24)}" x2="${x(d*24)}" y1="${T}" y2="${H-B}" stroke="var(--rule)"/><text x="${x(d*24+12)}" y="${H-8}" text-anchor="middle">${esc(lab)}</text>`}
+  g+=`<path d="${path(avg)}" fill="none" stroke="var(--grey)" stroke-width="1.4" stroke-dasharray="5 3"/>`;
+  g+=`<path d="${path(act)}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`;
+  g+=`<path d="${path(gbm)}" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  svgChart.innerHTML=g;
+  let eg=0,ea=0,n=0;act.forEach((v,i)=>{if(v!=null&&gbm[i]!=null){eg+=Math.abs(gbm[i]-v);ea+=Math.abs(avg[i]-v);n++}});
+  const tot=act.reduce((s,v)=>s+(v||0),0);
+  $("weekstat").innerHTML=n?`${esc(S.name)}: <b>${tot.toLocaleString("en-US")}</b> pickups this week. Average error this week: gradient boosting <b>${f2(eg/n)}</b> bikes/hour, weekday-hour average <b>${f2(ea/n)}</b>.`:"Station closed this week.";
+}
+
+function profiles(){
+  $("profiles").innerHTML=FOCUS.map(s=>{const S=D.stations[s];return`<div class="card"><h3>${esc(S.name)}</h3><div class="mini" data-s="${s}"><svg></svg></div><p>${S.total_pickups.toLocaleString("en-US")} pickups since April 2023 · blue weekdays, grey weekends · average per hour</p></div>`}).join("");
+  drawProfiles();
+}
+function drawProfiles(){
+  const ymax=Math.ceil(Math.max(...FOCUS.flatMap(s=>D.stations[s].profile.weekday))/5)*5;
+  document.querySelectorAll(".mini").forEach(el=>{
+    const sv=el.querySelector("svg"),W=sv.clientWidth,H=sv.clientHeight,P=D.stations[el.dataset.s].profile;
+    const L=28,R=8,T=10,B=24,x=h=>L+(W-L-R)*h/23,y=v=>T+(H-T-B)*(1-v/ymax);
+    const line=a=>a.map((v,h)=>(h?"L":"M")+x(h).toFixed(1)+","+y(v).toFixed(1)).join("");
+    let g="";
+    [0,ymax/2,ymax].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${v}</text>`);
+    [0,6,12,18,23].forEach(h=>g+=`<text x="${x(h)}" y="${H-6}" text-anchor="middle">${h===23?"23h":h+"h"}</text>`);
+    const pk=P.weekday.indexOf(Math.max(...P.weekday));
+    g+=`<path d="${line(P.weekend)}" fill="none" stroke="var(--grey)" stroke-width="1.6"/><path d="${line(P.weekday)}" fill="none" stroke="var(--blue)" stroke-width="2.4"/>`;
+    g+=`<circle cx="${x(pk)}" cy="${y(P.weekday[pk])}" r="4" fill="var(--blue)"/><text x="${x(pk)+(pk>16?-8:8)}" y="${y(P.weekday[pk])+4}" text-anchor="${pk>16?"end":"start"}" style="fill:var(--ink);font-weight:600">${pk}:00 · ${P.weekday[pk].toFixed(1)}/h</text>`;
+    sv.innerHTML=g;
+  });
+}
+
+$("wk").addEventListener("input",draw);
+const ro=new ResizeObserver(()=>{draw();if(D)drawProfiles()});ro.observe(svgChart);
+fetch("data/site.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{D=d;$("wk").max=Math.floor((D.n_hours-WEEK0)/168)-1;fill();tabs();profiles();draw()}).catch(e=>{$("err").textContent="Could not load data/site.json ("+e.message+"). Open the page through a web server, e.g. GitHub Pages or python -m http.server."});
+tabs();
+}
+</script>
+</body>
+</html>

@@ -15,6 +15,11 @@
       "RMSE": 2.7618911928199497,
       "bias": 0.13151866190463027
     },
+    "Gradient boosting (no weather)": {
+      "MAE": 1.6074388855997155,
+      "RMSE": 2.67796798979644,
+      "bias": 0.18204393867781518
+    },
     "Gradient boosting": {
       "MAE": 1.5294813811878196,
       "RMSE": 2.516090158085201,
@@ -38,6 +43,11 @@
         "RMSE": 3.818557801314096,
         "bias": -0.05411093825031245
       },
+      "Gradient boosting (no weather)": {
+        "MAE": 2.410957999227427,
+        "RMSE": 3.6963783778652988,
+        "bias": -0.11931931658483953
+      },
       "Gradient boosting": {
         "MAE": 2.2561323166622453,
         "RMSE": 3.434308212227344,
@@ -59,6 +69,11 @@
         "MAE": 1.0814360171467279,
         "RMSE": 1.691960866854005,
         "bias": 0.23129503084062594
+      },
+      "Gradient boosting (no weather)": {
+        "MAE": 0.9709731183962221,
+        "RMSE": 1.5623654849511173,
+        "bias": 0.11401564165920508
       },
       "Gradient boosting": {
         "MAE": 0.9513251416397881,
@@ -82,6 +97,11 @@
         "RMSE": 5.119379392226605,
         "bias": -0.12058351377860115
       },
+      "Gradient boosting (no weather)": {
+        "MAE": 3.2582561518132054,
+        "RMSE": 4.998150134028701,
+        "bias": 0.367005713692047
+      },
       "Gradient boosting": {
         "MAE": 2.9783221636391266,
         "RMSE": 4.46482124922762,
@@ -95,6 +115,7 @@
       "Same hour last week": 2.912989434431324,
       "Weekday-hour average": 2.642411438398132,
       "Ridge regression": 1.817743137296756,
+      "Gradient boosting (no weather)": 2.6879427939293046,
       "Gradient boosting": 1.3146790591202873
     },
     "dry hours": {
@@ -102,6 +123,7 @@
       "Same hour last week": 2.0120352371892967,
       "Weekday-hour average": 1.8658907087271062,
       "Ridge regression": 1.6756925429887164,
+      "Gradient boosting (no weather)": 1.5165575734949344,
       "Gradient boosting": 1.5240807844255153
     },
     "holidays": {
@@ -109,6 +131,7 @@
       "Same hour last week": 2.154562383612663,
       "Weekday-hour average": 2.3245204178640275,
       "Ridge regression": 1.635833322743597,
+      "Gradient boosting (no weather)": 1.503879083905244,
       "Gradient boosting": 1.497529715471805
     },
     "MIT term": {
@@ -116,6 +139,7 @@
       "Same hour last week": 2.085419194983819,
       "Weekday-hour average": 1.920613493684042,
       "Ridge regression": 1.6869717601295426,
+      "Gradient boosting (no weather)": 1.6119593120366813,
       "Gradient boosting": 1.5293356347771636
     },
     "MIT break": {
@@ -123,6 +147,7 @@
       "Same hour last week": 2.0701673434231576,
       "Weekday-hour average": 1.9556910919308983,
       "Ridge regression": 1.7063604529453116,
+      "Gradient boosting (no weather)": 1.6019389500012513,
       "Gradient boosting": 1.529658708677492
     },
     "rush hours (7-9, 16-18)": {
@@ -130,6 +155,7 @@
       "Same hour last week": 3.082098251457119,
       "Weekday-hour average": 2.940285398794753,
       "Ridge regression": 2.419657496057774,
+      "Gradient boosting (no weather)": 2.3449494726657307,
       "Gradient boosting": 2.2054621981676354
     },
     "night (0-5)": {
@@ -137,6 +163,7 @@
       "Same hour last week": 0.46389120177629756,
       "Weekday-hour average": 0.4305073710768735,
       "Ridge regression": 0.5873934743144762,
+      "Gradient boosting (no weather)": 0.40759663257285145,
       "Gradient boosting": 0.40881335402002017
     }
   },

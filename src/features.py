@@ -24,7 +24,7 @@ FEATURES = ["station_code"] + CALENDAR_COLS + WEATHER_COLS + LAG_COLS
 def add_calendar(df):
     h = df["hour"]
     df["hour_of_day"] = h.dt.hour
-    df["day_of_week"] = h.dt.dayofweek
+    df["day_of_week"] = h.dt.day_of_week
     df["month"] = h.dt.month
     df["is_weekend"] = (df["day_of_week"] >= 5).astype(int)
     ma_holidays = holidays.country_holidays("US", subdiv="MA", years=range(2023, 2028))
