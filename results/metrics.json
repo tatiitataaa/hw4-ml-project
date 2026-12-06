@@ -1,0 +1,223 @@
+{
+  "overall": {
+    "Same hour last week": {
+      "MAE": 2.0785387177352206,
+      "RMSE": 3.634496996175612,
+      "bias": -0.09448376353039134
+    },
+    "Weekday-hour average": {
+      "MAE": 1.9364378423352884,
+      "RMSE": 3.2518200868712372,
+      "bias": 0.2943648362409116
+    },
+    "Ridge regression": {
+      "MAE": 1.6957184660142917,
+      "RMSE": 2.7618911928199497,
+      "bias": 0.13151866190463027
+    },
+    "Gradient boosting": {
+      "MAE": 1.5294813811878196,
+      "RMSE": 2.516090158085201,
+      "bias": 0.16228980065242538
+    }
+  },
+  "focus_stations": {
+    "M32042 MIT Vassar St": {
+      "Same hour last week": {
+        "MAE": 3.1212624584717608,
+        "RMSE": 4.899629339383175,
+        "bias": -0.17248062015503876
+      },
+      "Weekday-hour average": {
+        "MAE": 3.048146133956394,
+        "RMSE": 4.595184558728327,
+        "bias": -0.13380536242510171
+      },
+      "Ridge regression": {
+        "MAE": 2.5251860384749354,
+        "RMSE": 3.818557801314096,
+        "bias": -0.05411093825031245
+      },
+      "Gradient boosting": {
+        "MAE": 2.2561323166622453,
+        "RMSE": 3.434308212227344,
+        "bias": -0.14730338653193903
+      }
+    },
+    "M32047 Sidney Research Campus / Erie St at Waverly": {
+      "Same hour last week": {
+        "MAE": 1.2044573643410852,
+        "RMSE": 2.1183491451541205,
+        "bias": -0.035852713178294575
+      },
+      "Weekday-hour average": {
+        "MAE": 1.0594264617356657,
+        "RMSE": 1.6767165136065605,
+        "bias": 0.22276765160813636
+      },
+      "Ridge regression": {
+        "MAE": 1.0814360171467279,
+        "RMSE": 1.691960866854005,
+        "bias": 0.23129503084062594
+      },
+      "Gradient boosting": {
+        "MAE": 0.9513251416397881,
+        "RMSE": 1.52879589362415,
+        "bias": 0.10880260208974818
+      }
+    },
+    "M32006 MIT at Mass Ave / Amherst St": {
+      "Same hour last week": {
+        "MAE": 4.3871816168327795,
+        "RMSE": 6.812540956626557,
+        "bias": -0.3010797342192691
+      },
+      "Weekday-hour average": {
+        "MAE": 4.319703729505563,
+        "RMSE": 6.3194642901997256,
+        "bias": 0.7822204954124378
+      },
+      "Ridge regression": {
+        "MAE": 3.4751569524547805,
+        "RMSE": 5.119379392226605,
+        "bias": -0.12058351377860115
+      },
+      "Gradient boosting": {
+        "MAE": 2.9783221636391266,
+        "RMSE": 4.46482124922762,
+        "bias": 0.2661922034601969
+      }
+    }
+  },
+  "by_condition": {
+    "rainy hours (>1 mm)": {
+      "n_hours": 4827,
+      "Same hour last week": 2.912989434431324,
+      "Weekday-hour average": 2.642411438398132,
+      "Ridge regression": 1.817743137296756,
+      "Gradient boosting": 1.3146790591202873
+    },
+    "dry hours": {
+      "n_hours": 120895,
+      "Same hour last week": 2.0120352371892967,
+      "Weekday-hour average": 1.8658907087271062,
+      "Ridge regression": 1.6756925429887164,
+      "Gradient boosting": 1.5240807844255153
+    },
+    "holidays": {
+      "n_hours": 4296,
+      "Same hour last week": 2.154562383612663,
+      "Weekday-hour average": 2.3245204178640275,
+      "Ridge regression": 1.635833322743597,
+      "Gradient boosting": 1.497529715471805
+    },
+    "MIT term": {
+      "n_hours": 79104,
+      "Same hour last week": 2.085419194983819,
+      "Weekday-hour average": 1.920613493684042,
+      "Ridge regression": 1.6869717601295426,
+      "Gradient boosting": 1.5293356347771636
+    },
+    "MIT break": {
+      "n_hours": 65016,
+      "Same hour last week": 2.0701673434231576,
+      "Weekday-hour average": 1.9556910919308983,
+      "Ridge regression": 1.7063604529453116,
+      "Gradient boosting": 1.529658708677492
+    },
+    "rush hours (7-9, 16-18)": {
+      "n_hours": 36030,
+      "Same hour last week": 3.082098251457119,
+      "Weekday-hour average": 2.940285398794753,
+      "Ridge regression": 2.419657496057774,
+      "Gradient boosting": 2.2054621981676354
+    },
+    "night (0-5)": {
+      "n_hours": 36030,
+      "Same hour last week": 0.46389120177629756,
+      "Weekday-hour average": 0.4305073710768735,
+      "Ridge regression": 0.5873934743144762,
+      "Gradient boosting": 0.40881335402002017
+    }
+  },
+  "gbm_params": {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 63,
+    "max_iter": 600
+  },
+  "gbm_grid": [
+    {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31,
+      "max_iter": 300,
+      "val_MAE": 1.6926
+    },
+    {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31,
+      "max_iter": 600,
+      "val_MAE": 1.676
+    },
+    {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 63,
+      "max_iter": 300,
+      "val_MAE": 1.6765
+    },
+    {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 63,
+      "max_iter": 600,
+      "val_MAE": 1.6694
+    },
+    {
+      "learning_rate": 0.1,
+      "max_leaf_nodes": 31,
+      "max_iter": 300,
+      "val_MAE": 1.6776
+    },
+    {
+      "learning_rate": 0.1,
+      "max_leaf_nodes": 31,
+      "max_iter": 600,
+      "val_MAE": 1.6726
+    },
+    {
+      "learning_rate": 0.1,
+      "max_leaf_nodes": 63,
+      "max_iter": 300,
+      "val_MAE": 1.6795
+    },
+    {
+      "learning_rate": 0.1,
+      "max_leaf_nodes": 63,
+      "max_iter": 600,
+      "val_MAE": 1.6803
+    }
+  ],
+  "split": {
+    "train": "2023-04 to 2025-07-01",
+    "validation": "2025-07-01 to 2026-01-01",
+    "test": "2026-01-01 to 2026-11-01",
+    "n_train": 388848,
+    "n_val": 88320,
+    "n_test": 144120
+  },
+  "permutation_importance": {
+    "station_code": 0.5521608433695054,
+    "hour_of_day": 0.7644139043039315,
+    "day_of_week": 0.10526362782540977,
+    "month": 0.0204637751110619,
+    "is_weekend": -0.0002178198692400398,
+    "is_holiday": 0.01742363926564372,
+    "mit_term": 0.02334746780568701,
+    "temperature_2m": 0.1929356900172603,
+    "precipitation": 0.04178435496990981,
+    "snowfall": 0.0016593401366797877,
+    "wind_speed_10m": 0.008082769923436114,
+    "relative_humidity_2m": 0.03667305053634203,
+    "lag_24h": 0.057743525005229314,
+    "lag_168h": -0.0006210752842374934,
+    "mean_same_hour_4w": 0.49962989378181916
+  }
+}

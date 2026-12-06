@@ -13,3 +13,7 @@ secrets*
 # OS / editor
 .DS_Store
 .vscode/
+
+# Raw trip data (large; re-download with src/download_data.py)
+data/raw/
+models/

@@ -1,0 +1,207 @@
+"""Train models, compare with non-AI baselines on held-out 2026 data, and save results + figures.
+
+Usage:  python src/train_evaluate.py
+Output: results/metrics.json, results/test_predictions.csv, models/gbm.pkl, docs/figures/*.png
+"""
+import json
+import pickle
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import Ridge
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+from config import FIG_DIR, FIRST_MONTH, FOCUS_STATIONS, RESULTS_DIR, ROOT
+from features import CALENDAR_COLS, FEATURES, LAG_COLS, WEATHER_COLS, load_model_table
+
+TRAIN_END, VAL_END, TEST_END = "2025-07-01", "2026-01-01", "2026-11-01"
+SEED = 0
+
+
+def split(df):
+    df = df[(df["station_open"] == 1) & df[LAG_COLS].notna().all(axis=1)]
+    train = df[df["hour"] < TRAIN_END]
+    val = df[(df["hour"] >= TRAIN_END) & (df["hour"] < VAL_END)]
+    test = df[(df["hour"] >= VAL_END) & (df["hour"] < TEST_END)]
+    return train, val, test
+
+
+def metrics(y, p):
+    return {"MAE": float(mean_absolute_error(y, p)),
+            "RMSE": float(np.sqrt(mean_squared_error(y, p))),
+            "bias": float(np.mean(p - y))}
+
+
+def make_ridge():
+    cats = ["station_code", "hour_of_day", "day_of_week", "month"]
+    nums = [c for c in FEATURES if c not in cats]
+    pre = ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore"), cats),
+                             ("num", StandardScaler(), nums)])
+    return make_pipeline(pre, Ridge(alpha=1.0))
+
+
+def make_gbm(**kw):
+    cat_mask = [c in ("station_code",) for c in FEATURES]
+    return HistGradientBoostingRegressor(loss="poisson", categorical_features=cat_mask,
+                                         random_state=SEED, **kw)
+
+
+def tune_gbm(train, val):
+    """Small grid search on the validation period (never on test)."""
+    best, best_mae, log = None, np.inf, []
+    for lr in (0.05, 0.1):
+        for leaves in (31, 63):
+            for iters in (300, 600):
+                m = make_gbm(learning_rate=lr, max_leaf_nodes=leaves, max_iter=iters)
+                m.fit(train[FEATURES], train["pickups"])
+                mae = mean_absolute_error(val["pickups"], m.predict(val[FEATURES]))
+                log.append({"learning_rate": lr, "max_leaf_nodes": leaves, "max_iter": iters,
+                            "val_MAE": round(float(mae), 4)})
+                if mae < best_mae:
+                    best, best_mae = dict(learning_rate=lr, max_leaf_nodes=leaves, max_iter=iters), mae
+    return best, log
+
+
+def baseline_hist_mean(train, test):
+    """Non-AI rule: average pickups for this station, weekday and hour in the training period."""
+    table = train.groupby(["station_id", "day_of_week", "hour_of_day"])["pickups"].mean()
+    keys = pd.MultiIndex.from_frame(test[["station_id", "day_of_week", "hour_of_day"]])
+    return table.reindex(keys).fillna(train["pickups"].mean()).to_numpy()
+
+
+def evaluate(test, preds):
+    out = {"overall": {}, "focus_stations": {}, "by_condition": {}}
+    y = test["pickups"].to_numpy()
+    for name, p in preds.items():
+        out["overall"][name] = metrics(y, p)
+    for sid, sname in FOCUS_STATIONS.items():
+        m = (test["station_id"] == sid).to_numpy()
+        out["focus_stations"][f"{sid} {sname}"] = {n: metrics(y[m], p[m]) for n, p in preds.items()}
+    conds = {
+        "rainy hours (>1 mm)": test["precipitation"] > 1,
+        "dry hours": test["precipitation"] == 0,
+        "holidays": test["is_holiday"] == 1,
+        "MIT term": test["mit_term"] == 1,
+        "MIT break": test["mit_term"] == 0,
+        "rush hours (7-9, 16-18)": test["hour_of_day"].isin([7, 8, 9, 16, 17, 18]),
+        "night (0-5)": test["hour_of_day"].between(0, 5),
+    }
+    for cname, mask in conds.items():
+        m = mask.to_numpy()
+        if m.sum() == 0:
+            continue
+        out["by_condition"][cname] = {"n_hours": int(m.sum()),
+                                      **{n: metrics(y[m], p[m])["MAE"] for n, p in preds.items()}}
+    return out
+
+
+def plot_figures(test, preds, importances, results):
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    colors = {"Same hour last week": "#9aa0a6", "Weekday-hour average": "#5f6368",
+              "Ridge regression": "#f4a73b", "Gradient boosting": "#1a73e8"}
+
+    # 1. Overall MAE per model
+    fig, ax = plt.subplots(figsize=(7, 3.5))
+    names = list(preds)
+    maes = [results["overall"][n]["MAE"] for n in names]
+    ax.barh(names, maes, color=[colors[n] for n in names])
+    for i, v in enumerate(maes):
+        ax.text(v, i, f" {v:.3f}", va="center")
+    ax.set_xlabel("Mean absolute error (pickups per station-hour), test Jan-Oct 2026")
+    ax.invert_yaxis(); ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(); fig.savefig(FIG_DIR / "mae_by_model.png", dpi=150); plt.close(fig)
+
+    # 2. One test week for each focus station
+    week = (test["hour"] >= "2026-10-05") & (test["hour"] < "2026-10-12")
+    fig, axes = plt.subplots(len(FOCUS_STATIONS), 1, figsize=(10, 7.5), sharex=True)
+    for ax, (sid, sname) in zip(axes, FOCUS_STATIONS.items()):
+        m = (week & (test["station_id"] == sid)).to_numpy()
+        t = test.loc[m, "hour"]
+        ax.plot(t, test.loc[m, "pickups"], color="black", lw=1.2, label="Actual")
+        ax.plot(t, preds["Gradient boosting"][m], color=colors["Gradient boosting"], lw=1.5,
+                label="Gradient boosting")
+        ax.plot(t, preds["Weekday-hour average"][m], color=colors["Weekday-hour average"], lw=1,
+                ls="--", label="Weekday-hour average")
+        ax.set_title(sname, loc="left", fontsize=10); ax.set_ylabel("pickups/h")
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].legend(ncol=3, fontsize=8, loc="upper right")
+    fig.tight_layout(); fig.savefig(FIG_DIR / "focus_week.png", dpi=150); plt.close(fig)
+
+    # 3. MAE by hour of day (all stations)
+    fig, ax = plt.subplots(figsize=(8, 3.5))
+    for n in ("Weekday-hour average", "Gradient boosting"):
+        err = pd.Series(np.abs(preds[n] - test["pickups"].to_numpy())).groupby(
+            test["hour_of_day"].to_numpy()).mean()
+        ax.plot(err.index, err.values, marker="o", ms=3, color=colors[n], label=n)
+    ax.set_xlabel("Hour of day"); ax.set_ylabel("MAE"); ax.legend()
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(); fig.savefig(FIG_DIR / "mae_by_hour.png", dpi=150); plt.close(fig)
+
+    # 4. Permutation importance
+    imp = pd.Series(importances).sort_values()
+    fig, ax = plt.subplots(figsize=(7, 5))
+    ax.barh(imp.index, imp.values, color=colors["Gradient boosting"])
+    ax.set_xlabel("Increase in MAE when feature is shuffled")
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(); fig.savefig(FIG_DIR / "feature_importance.png", dpi=150); plt.close(fig)
+
+
+def main():
+    df = load_model_table()
+    train, val, test = split(df)
+    print(f"train {len(train):,}  val {len(val):,}  test {len(test):,} station-hours")
+
+    best, grid_log = tune_gbm(train, val)
+    print("best GBM params (validation):", best)
+
+    # Refit on train+val, then touch the test set exactly once.
+    trval = pd.concat([train, val])
+    gbm = make_gbm(**best).fit(trval[FEATURES], trval["pickups"])
+    ridge = make_ridge().fit(trval[FEATURES], trval["pickups"])
+
+    preds = {
+        "Same hour last week": test["lag_168h"].to_numpy(),
+        "Weekday-hour average": baseline_hist_mean(trval, test),
+        "Ridge regression": np.clip(ridge.predict(test[FEATURES]), 0, None),
+        "Gradient boosting": gbm.predict(test[FEATURES]),
+    }
+    results = evaluate(test, preds)
+    results["gbm_params"] = best
+    results["gbm_grid"] = grid_log
+    results["split"] = {"train": f"{FIRST_MONTH} to {TRAIN_END}", "validation": f"{TRAIN_END} to {VAL_END}",
+                        "test": f"{VAL_END} to {TEST_END}",
+                        "n_train": len(train), "n_val": len(val), "n_test": len(test)}
+
+    sample = test.sample(20000, random_state=SEED)
+    pi = permutation_importance(gbm, sample[FEATURES], sample["pickups"], n_repeats=3,
+                                random_state=SEED, scoring="neg_mean_absolute_error")
+    importances = dict(zip(FEATURES, pi.importances_mean))
+    results["permutation_importance"] = {k: float(v) for k, v in importances.items()}
+
+    RESULTS_DIR.mkdir(exist_ok=True)
+    (RESULTS_DIR / "metrics.json").write_text(json.dumps(results, indent=2))
+    out = test[["station_id", "station_name", "hour", "pickups"]].copy()
+    for n, p in preds.items():
+        out[n] = np.round(p, 3)
+    out.to_csv(RESULTS_DIR / "test_predictions.csv", index=False)
+    (ROOT / "models").mkdir(exist_ok=True)
+    with open(ROOT / "models" / "gbm.pkl", "wb") as f:
+        pickle.dump({"model": gbm, "features": FEATURES,
+                     "station_codes": dict(zip(df["station_id"], df["station_code"]))}, f)
+
+    plot_figures(test, preds, importances, results)
+    print(json.dumps(results["overall"], indent=2))
+    print(json.dumps(results["focus_stations"], indent=2))
+    print(json.dumps(results["by_condition"], indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,70 @@
+{
+  "rows_total": 16665957,
+  "dropped_unparseable_time": 0,
+  "dropped_under_1min": 40760,
+  "dropped_over_24h": 15175,
+  "mit_area_pickups_kept": 2230725,
+  "station_names_seen_per_id": {
+    "M32002": [
+      "One Kendall Square at Hampshire St / Portland St"
+    ],
+    "M32003": [
+      "One Broadway / Kendall Sq at Main St / 3rd St"
+    ],
+    "M32004": [
+      "Kendall T"
+    ],
+    "M32005": [
+      "MIT Stata Center at Vassar St / Main St"
+    ],
+    "M32006": [
+      "MIT at Mass Ave / Amherst St"
+    ],
+    "M32009": [
+      "Lafayette Square at Mass Ave / Main St / Columbia St"
+    ],
+    "M32011": [
+      "Central Square at Mass Ave / Essex St"
+    ],
+    "M32012": [
+      "Central Sq Post Office / Cambridge City Hall at Mass Ave / Pleasant St"
+    ],
+    "M32032": [
+      "Kendall Street"
+    ],
+    "M32037": [
+      "Ames St at Main St"
+    ],
+    "M32041": [
+      "MIT Pacific St at Purrington St"
+    ],
+    "M32042": [
+      "MIT Vassar St"
+    ],
+    "M32047": [
+      "Sidney Research Campus/Erie Street at Waverly"
+    ],
+    "M32059": [
+      "Ames St at Broadway"
+    ],
+    "M32061": [
+      "Mass Ave at Albany St"
+    ],
+    "M32070": [
+      "MIT Carleton St at Amherst St"
+    ],
+    "M32071": [
+      "MIT Hayward St at Amherst St"
+    ],
+    "M32072": [
+      "Galileo Galilei Way at Main Street"
+    ],
+    "M32080": [
+      "Main Street/Albany Street/Technology Square"
+    ],
+    "M32085": [
+      "Mass Ave/Lafayette Square"
+    ]
+  },
+  "station_days_flagged_closed": 97
+}
