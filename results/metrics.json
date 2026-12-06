@@ -24,6 +24,16 @@
       "MAE": 1.5294813811878196,
       "RMSE": 2.516090158085201,
       "bias": 0.16228980065242538
+    },
+    "Recent profile, 7-14 weeks ago": {
+      "MAE": 1.9717976008749325,
+      "RMSE": 3.4355952157375245,
+      "bias": -0.4030468574468366
+    },
+    "Gradient boosting (7-day planning)": {
+      "MAE": 1.5559879586160756,
+      "RMSE": 2.5630216317382195,
+      "bias": 0.2062911897629769
     }
   },
   "focus_stations": {
@@ -52,6 +62,16 @@
         "MAE": 2.2561323166622453,
         "RMSE": 3.434308212227344,
         "bias": -0.14730338653193903
+      },
+      "Recent profile, 7-14 weeks ago": {
+        "MAE": 3.3008646772662553,
+        "RMSE": 5.063621747658611,
+        "bias": -0.7285561026736276
+      },
+      "Gradient boosting (7-day planning)": {
+        "MAE": 2.3792927063751264,
+        "RMSE": 3.5976702709414714,
+        "bias": 0.3113851918242275
       }
     },
     "M32047 Sidney Research Campus / Erie St at Waverly": {
@@ -79,6 +99,16 @@
         "MAE": 0.9513251416397881,
         "RMSE": 1.52879589362415,
         "bias": 0.10880260208974818
+      },
+      "Recent profile, 7-14 weeks ago": {
+        "MAE": 1.0334574236671412,
+        "RMSE": 1.7256330323763873,
+        "bias": -0.1368874584717608
+      },
+      "Gradient boosting (7-day planning)": {
+        "MAE": 0.9592903657184529,
+        "RMSE": 1.5459154515013769,
+        "bias": 0.14494591940328325
       }
     },
     "M32006 MIT at Mass Ave / Amherst St": {
@@ -106,6 +136,16 @@
         "MAE": 2.9783221636391266,
         "RMSE": 4.46482124922762,
         "bias": 0.2661922034601969
+      },
+      "Recent profile, 7-14 weeks ago": {
+        "MAE": 4.650601665084638,
+        "RMSE": 7.0089706254148245,
+        "bias": -1.2295053195696881
+      },
+      "Gradient boosting (7-day planning)": {
+        "MAE": 3.004141895007071,
+        "RMSE": 4.503321792726335,
+        "bias": 0.40077037093087703
       }
     }
   },
@@ -116,7 +156,9 @@
       "Weekday-hour average": 2.642411438398132,
       "Ridge regression": 1.817743137296756,
       "Gradient boosting (no weather)": 2.6879427939293046,
-      "Gradient boosting": 1.3146790591202873
+      "Gradient boosting": 1.3146790591202873,
+      "Recent profile, 7-14 weeks ago": 2.38891355174761,
+      "Gradient boosting (7-day planning)": 1.345306723015124
     },
     "dry hours": {
       "n_hours": 120895,
@@ -124,7 +166,9 @@
       "Weekday-hour average": 1.8658907087271062,
       "Ridge regression": 1.6756925429887164,
       "Gradient boosting (no weather)": 1.5165575734949344,
-      "Gradient boosting": 1.5240807844255153
+      "Gradient boosting": 1.5240807844255153,
+      "Recent profile, 7-14 weeks ago": 1.9460197160463921,
+      "Gradient boosting (7-day planning)": 1.5522008424431042
     },
     "holidays": {
       "n_hours": 4296,
@@ -132,7 +176,9 @@
       "Weekday-hour average": 2.3245204178640275,
       "Ridge regression": 1.635833322743597,
       "Gradient boosting (no weather)": 1.503879083905244,
-      "Gradient boosting": 1.497529715471805
+      "Gradient boosting": 1.497529715471805,
+      "Recent profile, 7-14 weeks ago": 2.276828666755343,
+      "Gradient boosting (7-day planning)": 1.5440397096759058
     },
     "MIT term": {
       "n_hours": 79104,
@@ -140,7 +186,9 @@
       "Weekday-hour average": 1.920613493684042,
       "Ridge regression": 1.6869717601295426,
       "Gradient boosting (no weather)": 1.6119593120366813,
-      "Gradient boosting": 1.5293356347771636
+      "Gradient boosting": 1.5293356347771636,
+      "Recent profile, 7-14 weeks ago": 1.909200305324395,
+      "Gradient boosting (7-day planning)": 1.5511367835255996
     },
     "MIT break": {
       "n_hours": 65016,
@@ -148,7 +196,9 @@
       "Weekday-hour average": 1.9556910919308983,
       "Ridge regression": 1.7063604529453116,
       "Gradient boosting (no weather)": 1.6019389500012513,
-      "Gradient boosting": 1.529658708677492
+      "Gradient boosting": 1.529658708677492,
+      "Recent profile, 7-14 weeks ago": 2.047958799152736,
+      "Gradient boosting (7-day planning)": 1.5618903111809377
     },
     "rush hours (7-9, 16-18)": {
       "n_hours": 36030,
@@ -156,7 +206,9 @@
       "Weekday-hour average": 2.940285398794753,
       "Ridge regression": 2.419657496057774,
       "Gradient boosting (no weather)": 2.3449494726657307,
-      "Gradient boosting": 2.2054621981676354
+      "Gradient boosting": 2.2054621981676354,
+      "Recent profile, 7-14 weeks ago": 2.982125180074805,
+      "Gradient boosting (7-day planning)": 2.2676712769487612
     },
     "night (0-5)": {
       "n_hours": 36030,
@@ -164,7 +216,9 @@
       "Weekday-hour average": 0.4305073710768735,
       "Ridge regression": 0.5873934743144762,
       "Gradient boosting (no weather)": 0.40759663257285145,
-      "Gradient boosting": 0.40881335402002017
+      "Gradient boosting": 0.40881335402002017,
+      "Recent profile, 7-14 weeks ago": 0.4255080091986836,
+      "Gradient boosting (7-day planning)": 0.41224144933846074
     }
   },
   "gbm_params": {
@@ -231,20 +285,19 @@
     "n_test": 144120
   },
   "permutation_importance": {
-    "station_code": 0.5521608433695054,
-    "hour_of_day": 0.7644139043039315,
-    "day_of_week": 0.10526362782540977,
-    "month": 0.0204637751110619,
-    "is_weekend": -0.0002178198692400398,
-    "is_holiday": 0.01742363926564372,
-    "mit_term": 0.02334746780568701,
-    "temperature_2m": 0.1929356900172603,
-    "precipitation": 0.04178435496990981,
-    "snowfall": 0.0016593401366797877,
-    "wind_speed_10m": 0.008082769923436114,
-    "relative_humidity_2m": 0.03667305053634203,
-    "lag_24h": 0.057743525005229314,
-    "lag_168h": -0.0006210752842374934,
-    "mean_same_hour_4w": 0.49962989378181916
+    "station_code": 0.6179270585095193,
+    "hour_of_day": 0.9129108771623099,
+    "day_of_week": 0.08840637941720135,
+    "month": 0.0337420378777867,
+    "is_weekend": -6.746310628905998e-05,
+    "is_holiday": 0.015687002457512273,
+    "mit_term": 0.06517932483210671,
+    "temperature_2m": 0.324895654637263,
+    "precipitation": 0.03941833050897806,
+    "snowfall": 0.002000027493962442,
+    "wind_speed_10m": 0.00810445700283872,
+    "relative_humidity_2m": 0.04397702679055541,
+    "profile_w7_14": 0.5323911615949802,
+    "lag_52w": 0.024765083790473597
   }
 }

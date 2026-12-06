@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from predict import PredictionError, predict_day, resolve_station  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from predict import PredictionError, _load, predict_day, resolve_station  # noqa: E402
+
+
+def day_after_data(days=1):
+    """A date relative to the end of the data, so tests keep working when new months are added."""
+    last = _load()[1]["hour"].max().normalize()
+    return str((last + pd.Timedelta(days=days)).date())
 
 
 def test_station_by_id_and_name():
@@ -39,7 +47,7 @@ def test_bad_date_rejected(date):
 
 def test_too_far_in_future_rejected():
     with pytest.raises(PredictionError, match="day-ahead"):
-        predict_day("M32042", "2027-06-01")
+        predict_day("M32042", day_after_data(30))
 
 
 def test_too_early_rejected():
@@ -55,13 +63,14 @@ def test_bad_weather_rejected(override):
 
 
 def test_missing_weather_falls_back_with_warning():
-    # 2026-11-01 is one day after the data ends: no observed weather yet.
+    # One day after the data ends: no observed weather yet.
     with pytest.warns(UserWarning, match="historical averages"):
-        out = predict_day("M32006", "2026-11-01")
+        out = predict_day("M32006", day_after_data())
     assert len(out) == 24 and out["predicted_pickups"].notna().all()
 
 
 def test_rain_lowers_forecast():
-    dry = predict_day("M32006", "2026-11-01", {"precipitation": 0, "temperature_2m": 12})
-    wet = predict_day("M32006", "2026-11-01", {"precipitation": 8, "temperature_2m": 12})
+    day = day_after_data()
+    dry = predict_day("M32006", day, {"precipitation": 0, "temperature_2m": 12})
+    wet = predict_day("M32006", day, {"precipitation": 8, "temperature_2m": 12})
     assert wet["predicted_pickups"].sum() < dry["predicted_pickups"].sum()

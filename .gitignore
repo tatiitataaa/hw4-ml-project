@@ -16,4 +16,5 @@ secrets*
 
 # Raw trip data (large; re-download with src/download_data.py)
 data/raw/
-models/
+models/*
+!models/gbm_plan.pkl

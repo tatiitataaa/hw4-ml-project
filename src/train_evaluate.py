@@ -20,7 +20,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from config import FIG_DIR, FIRST_MONTH, FOCUS_STATIONS, RESULTS_DIR, ROOT
-from features import CALENDAR_COLS, FEATURES, LAG_COLS, WEATHER_COLS, load_model_table
+from features import FEATURES, LAG_COLS, PLAN_FEATURES, WEATHER_COLS, load_model_table
 
 TRAIN_END, VAL_END, TEST_END = "2025-07-01", "2026-01-01", "2026-11-01"
 SEED = 0
@@ -107,7 +107,8 @@ def plot_figures(test, preds, importances, results):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     colors = {"Same hour last week": "#9aa0a6", "Weekday-hour average": "#5f6368",
               "Ridge regression": "#f4a73b", "Gradient boosting (no weather)": "#8ab4f8",
-              "Gradient boosting": "#1a73e8"}
+              "Gradient boosting": "#1a73e8", "Recent profile, 7-14 weeks ago": "#b0b6bd",
+              "Gradient boosting (7-day planning)": "#0b3d91"}
 
     # 1. Overall MAE per model
     fig, ax = plt.subplots(figsize=(7, 3.5))
@@ -127,8 +128,8 @@ def plot_figures(test, preds, importances, results):
         m = (week & (test["station_id"] == sid)).to_numpy()
         t = test.loc[m, "hour"]
         ax.plot(t, test.loc[m, "pickups"], color="black", lw=1.2, label="Actual")
-        ax.plot(t, preds["Gradient boosting"][m], color=colors["Gradient boosting"], lw=1.5,
-                label="Gradient boosting")
+        ax.plot(t, preds["Gradient boosting (7-day planning)"][m], color=colors["Gradient boosting"], lw=1.5,
+                label="Gradient boosting (planning)")
         ax.plot(t, preds["Weekday-hour average"][m], color=colors["Weekday-hour average"], lw=1,
                 ls="--", label="Weekday-hour average")
         ax.set_title(sname, loc="left", fontsize=10); ax.set_ylabel("pickups/h")
@@ -138,7 +139,7 @@ def plot_figures(test, preds, importances, results):
 
     # 3. MAE by hour of day (all stations)
     fig, ax = plt.subplots(figsize=(8, 3.5))
-    for n in ("Weekday-hour average", "Gradient boosting"):
+    for n in ("Weekday-hour average", "Gradient boosting (7-day planning)"):
         err = pd.Series(np.abs(preds[n] - test["pickups"].to_numpy())).groupby(
             test["hour_of_day"].to_numpy()).mean()
         ax.plot(err.index, err.values, marker="o", ms=3, color=colors[n], label=n)
@@ -171,6 +172,8 @@ def main():
     # have a weather *forecast*. Training without weather gives a lower bound on its value.
     no_wx = [c for c in FEATURES if c not in WEATHER_COLS]
     gbm_no_wx = make_gbm(no_wx, **best).fit(trval[no_wx], trval["pickups"])
+    # 7-day planning model: only history that is >= 7 weeks old (trip data is published late).
+    gbm_plan = make_gbm(PLAN_FEATURES, **best).fit(trval[PLAN_FEATURES], trval["pickups"])
 
     preds = {
         "Same hour last week": test["lag_168h"].to_numpy(),
@@ -178,6 +181,9 @@ def main():
         "Ridge regression": np.clip(ridge.predict(test[FEATURES]), 0, None),
         "Gradient boosting (no weather)": gbm_no_wx.predict(test[no_wx]),
         "Gradient boosting": gbm.predict(test[FEATURES]),
+        # Planning setting (what is known up to 7 weeks ahead):
+        "Recent profile, 7-14 weeks ago": test["profile_w7_14"].fillna(test["lag_52w"]).fillna(0).to_numpy(),
+        "Gradient boosting (7-day planning)": gbm_plan.predict(test[PLAN_FEATURES]),
     }
     results = evaluate(test, preds)
     results["gbm_params"] = best
@@ -187,9 +193,10 @@ def main():
                         "n_train": len(train), "n_val": len(val), "n_test": len(test)}
 
     sample = test.sample(20000, random_state=SEED)
-    pi = permutation_importance(gbm, sample[FEATURES], sample["pickups"], n_repeats=3,
+    # Importance for the planning model, the one used on the webpage.
+    pi = permutation_importance(gbm_plan, sample[PLAN_FEATURES], sample["pickups"], n_repeats=3,
                                 random_state=SEED, scoring="neg_mean_absolute_error")
-    importances = dict(zip(FEATURES, pi.importances_mean))
+    importances = dict(zip(PLAN_FEATURES, pi.importances_mean))
     results["permutation_importance"] = {k: float(v) for k, v in importances.items()}
 
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -201,6 +208,14 @@ def main():
     (ROOT / "models").mkdir(exist_ok=True)
     with open(ROOT / "models" / "gbm.pkl", "wb") as f:
         pickle.dump({"model": gbm, "features": FEATURES,
+                     "station_codes": dict(zip(df["station_id"], df["station_code"]))}, f)
+
+    # Deployment copy of the planning model, refit on ALL labelled data (incl. the test period)
+    # after evaluation, so the live forecasts use the most recent patterns.
+    full = pd.concat([trval, test])
+    gbm_plan_live = make_gbm(PLAN_FEATURES, **best).fit(full[PLAN_FEATURES], full["pickups"])
+    with open(ROOT / "models" / "gbm_plan.pkl", "wb") as f:
+        pickle.dump({"model": gbm_plan_live, "features": PLAN_FEATURES, "trained_through": str(full["hour"].max()),
                      "station_codes": dict(zip(df["station_id"], df["station_code"]))}, f)
 
     plot_figures(test, preds, importances, results)

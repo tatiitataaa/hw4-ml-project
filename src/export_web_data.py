@@ -33,7 +33,8 @@ def main():
             "weekend": c[wk].groupby(c["hour"].dt.hour)["pickups"].mean().round(2).tolist(),
         }
         stations[sid] = {"name": name, "actual": col("pickups"), "gbm": col("Gradient boosting"),
-                         "avg": col("Weekday-hour average"), "profile": profile,
+                         "avg": col("Weekday-hour average"), "plan": col("Gradient boosting (7-day planning)"),
+                         "profile": profile,
                          "total_pickups": int(c["pickups"].sum())}
 
     site = {

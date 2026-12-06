@@ -55,6 +55,26 @@ def clean_month(path, report, names_seen):
     return pd.concat([pick, drop], axis=1).fillna(0)
 
 
+def to_grid(parts, first_month, last_month):
+    """Combine monthly aggregates into a full station x hour grid with a station_open flag."""
+    counts = pd.concat(parts).groupby(level=[0, 1]).sum()  # trips crossing month borders
+    # Full grid: every station x every hour, with 0 where no trips happened.
+    hours = pd.date_range(pd.Period(first_month).start_time, pd.Period(last_month).end_time.floor("h"),
+                          freq="h")
+    grid = pd.MultiIndex.from_product([sorted(STATION_IDS), hours], names=["station_id", "hour"])
+    counts = counts.reindex(grid, fill_value=0).astype(int).reset_index()
+
+    # A station with no pickups AND no drop-offs for a whole day was most likely closed
+    # (winter removal, construction, not yet installed). Flag those days so they are not
+    # treated as "zero demand" during training and evaluation.
+    counts["date"] = counts["hour"].dt.date
+    daily = counts.groupby(["station_id", "date"])[["pickups", "dropoffs"]].transform("sum").sum(axis=1)
+    counts["station_open"] = (daily > 0).astype(int)
+    counts = counts.drop(columns="date")
+    counts["station_name"] = counts["station_id"].map(MIT_AREA_STATIONS)
+    return counts
+
+
 def main():
     report = dict.fromkeys(["rows_total", "dropped_unparseable_time", "dropped_under_1min",
                             "dropped_over_24h", "mit_area_pickups_kept"], 0)
@@ -70,22 +90,7 @@ def main():
     if not parts:
         sys.exit("No raw data found.")
 
-    counts = pd.concat(parts).groupby(level=[0, 1]).sum()  # trips crossing month borders
-
-    # Full grid: every station x every hour, with 0 where no trips happened.
-    hours = pd.date_range(pd.Period(FIRST_MONTH).start_time, pd.Period(LAST_MONTH).end_time.floor("h"),
-                          freq="h")
-    grid = pd.MultiIndex.from_product([sorted(STATION_IDS), hours], names=["station_id", "hour"])
-    counts = counts.reindex(grid, fill_value=0).astype(int).reset_index()
-
-    # A station with no pickups AND no drop-offs for a whole day was most likely closed
-    # (winter removal, construction, not yet installed). Flag those days so they are not
-    # treated as "zero demand" during training and evaluation.
-    counts["date"] = counts["hour"].dt.date
-    daily = counts.groupby(["station_id", "date"])[["pickups", "dropoffs"]].transform("sum").sum(axis=1)
-    counts["station_open"] = (daily > 0).astype(int)
-    counts = counts.drop(columns="date")
-    counts["station_name"] = counts["station_id"].map(MIT_AREA_STATIONS)
+    counts = to_grid(parts, FIRST_MONTH, LAST_MONTH)
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     counts.to_csv(PROCESSED_DIR / "hourly_station_counts.csv.gz", index=False)
