@@ -62,6 +62,11 @@ button:focus-visible,input:focus-visible,tr[tabindex]:focus-visible{outline:2px 
 .v0b{background:var(--go)}.v1b{background:var(--maybe)}.v2b{background:var(--red)}
 .risk{font-size:12px;color:var(--mute);white-space:nowrap}
 .risk.hi{color:var(--red);font-weight:600}
+.steps{padding-left:22px;max-width:68ch}
+.steps li{margin-bottom:12px}
+.det summary{cursor:pointer;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:700;font-size:20px;padding:10px 0}
+.det summary:hover{color:var(--blue)}
+.det[open] summary{margin-bottom:10px}
 .side h3:first-child{margin-top:0}
 .advice{list-style:none;padding:0;margin:0}
 .advice li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.5}
@@ -96,13 +101,9 @@ tr.win td{font-weight:600;color:var(--blue)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px}
-.formula{font:17px/1.7 "Cambria Math","Times New Roman",serif;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:12px 16px;margin:8px 0 14px;overflow-x:auto;white-space:nowrap}
 .split{display:flex;height:44px;border-radius:6px;overflow:hidden;margin:10px 0 6px;font-size:13px;font-weight:600}
 .split div{display:flex;align-items:center;padding:0 10px;color:#fff;white-space:nowrap;overflow:hidden}
 .split .tr{background:var(--grey)}.split .va{background:color-mix(in srgb,var(--blue) 55%,var(--grey))}.split .te{background:var(--blue)}
-img{max-width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:6px;background:#fff}
-figure{margin:0}
-figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 pre{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;font-size:14px}
 .alt pre{background:var(--bg)}
@@ -152,151 +153,114 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
 </div></header>
 
 <section class="band alt"><div class="wrap">
-  <h2>Hour by hour at each station</h2>
-  <p>The planner above is built from these numbers: expected pickups per hour, and how far each station has drifted from its morning state. A station loses bikes when more people take one than return one; Vassar St, a residential station, typically loses about 30 bikes by 9:00 and close to 40 by 10:00 on a term weekday, while Mass Ave / Amherst, in front of Building 7, fills up.</p>
+  <details class="det"><summary>Show the hour-by-hour numbers per station</summary>
+  <p>Expected pickups per hour, and the running balance since 5:00 compared with the docks: "−30 of 53" means about 30 more bikes taken than returned.</p>
   <div class="board" id="board" aria-live="polite"></div>
   <div class="key"><span><i class="lv-q"></i>Quiet</span><span><i class="lv-b"></i>Busy: among the busiest 40% of hours in this station's typical week (at least 3 pickups)</span><span><i class="lv-vb"></i>Very busy: busiest 10% (at least 6)</span></div>
   <p class="note">Each cell: expected pickups, then the balance since 5:00 compared with the station's docks (for example "−30 of 53" means about 30 more bikes taken than returned). Bars share one scale across stations.</p>
+  </details>
 </div></section>
 
-<section class="band alt"><div class="wrap cols">
+<section class="band"><div class="wrap cols">
   <div>
-    <h2>How the forecast works</h2>
-    <p>The script <code>src/forecast.py</code> downloads the weather forecast for MIT and runs the model for each station and each hour of the next 8 days. The forecast shown here was made once, on the date above; running the script again makes a fresh one (and <code>src/update_data.py</code> adds any trip data Bluebikes has published since).</p>
-    <p><b>Input</b> for one station and one hour:</p>
-    <ul>
-      <li>which station</li>
-      <li>hour of day, weekday, month, weekend, Massachusetts holiday, MIT term or break</li>
-      <li>weather forecast: temperature, rain, snow, wind, humidity</li>
-      <li>history: average pickups at the same weekday and hour 7 to 14 weeks earlier, and on the same day one year earlier</li>
-    </ul>
-    <p><b>Output:</b> expected number of pickups in that hour. A second model with the same kind of inputs forecasts <b>returns</b> (drop-offs). <b>Training labels:</b> real pickup and return counts from the trip records.</p>
-    <p><b>From forecasts to "bike or walk":</b> pickups minus returns, added up from 5:00, tell how many bikes a station has lost (or gained) since the morning. Compared with its docks (Vassar St 53, Sidney / Erie 19, Mass Ave / Amherst 31) this gives a risk: 40% of the docks lost means it may run low, 70% means it may be out of bikes, and the same in the other direction for free docks. Heavy rain, snow, strong wind or very cold weather add a warning of their own.</p>
-    <p class="note">Why history from 7 weeks ago and not yesterday? Bluebikes publishes trip data once a month, up to about 6 weeks late, so yesterday's rides are never available. A second model that does use yesterday's rides is evaluated below as a comparison: it is only slightly better.</p>
+    <h2>The problem</h2>
+    <p>On weekday mornings Vassar St, next to Graduate Junction, loses about 30 bikes by 9:00, while Mass Ave / Amherst on main campus fills up. So at some times there is no bike at home or no free dock at campus. I want to know in advance when I can count on a Bluebike and when walking or the bus is the safer plan.</p>
+    <h3>Why machine learning</h3>
+    <p>A rule of thumb, such as "the average for this weekday and hour", knows the weekly rhythm but nothing about weather, holidays or the semester, or how these interact: rain at 8:00 matters more than at 15:00, a warm Saturday differs from a warm Tuesday. A model learns these patterns from 2.2 million local trips. The evaluation below checks whether that beats the rule.</p>
   </div>
   <div>
-    <h2>The formula</h2>
-    <p>The model is gradient boosting: 600 small decision trees added together, each correcting the errors of the ones before.</p>
-    <div class="formula">ŷ = exp( F<sub>0</sub> + η · Σ<sub>m=1</sub><sup>600</sup> T<sub>m</sub>(x) ),&nbsp;&nbsp; η = 0.05</div>
-    <ul>
-      <li><b>x</b>: the 15 inputs listed on the left.</li>
-      <li><b>T<sub>m</sub>(x)</b>: tree number m, a chain of if-then rules with up to 63 end points, for example "if hour = 8 and weekday and rain &gt; 1 mm then −0.4".</li>
-      <li><b>F<sub>0</sub></b>: the starting value (log of the average pickups); <b>η</b>: learning rate, how much each tree may correct.</li>
-      <li><b>exp</b>: from the Poisson loss used for counts, so the forecast is never negative.</li>
-    </ul>
-    <p>For comparison, the linear model is ŷ = β<sub>0</sub> + β<sub>1</sub>·temperature + β<sub>2</sub>·rain + … + β<sub>hour</sub> + β<sub>weekday</sub> + β<sub>station</sub>: every effect simply adds up, so it cannot learn that rain matters more at 8am than at 3am. The non-AI rules are ŷ = pickups at the same hour last week, or ŷ = average of all past hours with the same station, weekday and hour.</p>
-  </div>
-</div></section>
-
-<section class="band"><div class="wrap">
-  <h2>How good is it? Checked on ten months it never saw</h2>
-  <p>To test the model honestly I hid all of January to October 2026, trained on April 2023 to December 2025, and then let the model forecast every hour of 2026 as if it were the future. The chart compares those forecasts with what really happened.</p>
-  <div class="figs">
-    <div><div class="big blue" id="f-plan">…</div><span>planning model: average error, bikes per station-hour</span></div>
-    <div><div class="big" id="f-base">…</div><span>best non-AI rule (weekday-hour average)</span></div>
-    <div><div class="big" id="f-gain">…</div><span>smaller error than the best non-AI rule</span></div>
-    <div><div class="big" id="f-test">…</div><span>test station-hours, Jan to Oct 2026</span></div>
-  </div>
-  <div class="ctrl">
-    <div class="tabs" id="tabs" role="group" aria-label="Station"></div>
-    <label class="wk" for="wk"><span>Week</span><input type="range" id="wk" min="0" max="41" value="39"><output id="wkout"></output></label>
-  </div>
-  <div class="legend"><span><i style="background:var(--ink)"></i>Actual pickups</span><span><i style="background:var(--blue);height:4px"></i>Planning model forecast</span><span><i style="background:repeating-linear-gradient(90deg,var(--grey) 0 5px,transparent 5px 8px)"></i>Weekday-hour average (non-AI)</span><span><i style="background:color-mix(in srgb,var(--blue) 25%,transparent);height:10px"></i>Rain over 1 mm/h</span></div>
-  <div class="fig" id="chart" role="img" aria-label="Hourly pickups for the selected station and week"><svg></svg></div>
-  <p class="note" id="weekstat"></p>
-
-  <h3>All methods on the 2026 test data</h3>
-  <p><b>MAE</b> (mean absolute error) is how many bikes per hour a forecast is off on average. <b>RMSE</b> punishes big misses more, which matters because a big miss at rush hour means an empty station. <b>Bias</b> above zero means the method forecasts too many pickups on average.</p>
-  <div class="scroll"><table id="t-overall"></table></div>
-  <p class="note">"Planning" methods only use history at least 7 weeks old, as on this page. "Day-ahead" methods assume yesterday's rides were known; they show how much fresher data would help (very little).</p>
-  <h3>My three stations</h3>
-  <div class="scroll"><table id="t-focus"></table></div>
-  <h3>Returns and the empty / full estimate</h3>
-  <p>The planner needs returns too, and what matters is the running balance (pickups minus returns since 5:00) at my three stations. The table checks both against the real 2026 trips. "Risk level agreement" is how often the planner's level (low / medium / high, for no bike or no free dock) equals the level computed from the trips that actually happened.</p>
-  <div class="scroll"><table id="t-net"></table></div>
-  <p>Read honestly: in about 87% of the hours that really were critical the planner at least warns, but a simple rule warns just as often. The model's real gain is telling <i>how</i> critical an hour is, flagging more than three times as many truly high-risk hours as "walk / bus". In roughly one critical hour in eight the planner still says "Bike", so a backup plan is wise on busy weekday mornings.</p>
-  <p class="note">What this cannot check: how many bikes really stood in the station, because the published data has trips but not dock counts. The real fill level also depends on how full the station was at 5:00 and on Bluebikes trucks moving bikes, so the planner is an estimate of the trend, not a dock count.</p>
-  <h3>Where it wins and where it still fails (MAE by condition)</h3>
-  <div class="scroll"><table id="t-cond"></table></div>
-  <div class="cols" style="margin-top:24px">
-    <figure><img src="figures/mae_by_hour.png" alt="Error by hour of day: highest at 8am and 5pm, gradient boosting lower at every daytime hour" loading="lazy"><figcaption>Error by hour of day (planning model vs rule). Both struggle most at the 8am and 5pm peaks; the model's lead is largest there.</figcaption></figure>
-    <figure><img src="figures/feature_importance.png" alt="Permutation importance: hour of day, station and the 7-14-week same-hour average matter most, then temperature" loading="lazy"><figcaption>What the planning model relies on: how much the error grows when one input is shuffled.</figcaption></figure>
+    <h2>How the planner decides</h2>
+    <ol class="steps">
+      <li><b>Data.</b> Every Bluebikes trip from April 2023 to October 2026 (<a href="https://bluebikes.com/system-data">Bluebikes System Data</a>), hourly weather (<a href="https://open-meteo.com/">Open-Meteo</a>), Massachusetts holidays, MIT term dates and the dock count of each station.</li>
+      <li><b>Two models forecast every hour.</b> Input: station, hour, weekday, month, holiday, MIT term, weather forecast, and the station's numbers 7 to 14 weeks and one year earlier. Output: expected pickups and expected returns. Labels: the real hourly counts from the trips.</li>
+      <li><b>Running balance.</b> Pickups minus returns since 5:00 is how many bikes a station has lost or gained. Losing 40% of its docks means it may run low, 70% means it may be out of bikes; the same the other way round for free docks.</li>
+      <li><b>Verdict.</b> The worst of: bikes at home, free docks at campus, weather. Heavy rain (2 mm/h or more) or snow means walk or bus; light rain, below −8°C or wind over 40 km/h means have a backup.</li>
+    </ol>
+    <p class="note">Why history from 7 weeks ago and not yesterday? Bluebikes publishes trip data once a month, up to about 6 weeks late.</p>
   </div>
 </div></section>
 
 <section class="band alt"><div class="wrap cols">
-  <div>
-    <h2>Why machine learning, and not a rule?</h2>
-    <p>Without AI I could use a rule of thumb: "same as last week" or "the average for this weekday and hour". These rules know the weekly rhythm but nothing else. Real demand also depends on temperature, rain, holidays and the semester, and these effects interact: rain at 8am matters more than rain at 3am, and a warm Saturday is different from a warm Tuesday. A model can learn such interactions from millions of rides; a hand-written rule cannot. The tables above confirm it: the rules are beaten at every station and in every condition, most clearly on rainy hours.</p>
-    <h3>Does it only win because of the weather?</h3>
-    <p>During testing the models saw the weather that actually happened, while the live forecast only has a weather forecast. A version trained without any weather still beats the rules (<span id="nowx"></span>), so most of the gain comes from calendar and history patterns. Weather matters most on rainy hours.</p>
-  </div>
   <div>
     <h2>Model choice</h2>
     <div class="scroll"><table>
       <thead><tr><th>Model</th><th>Tradeoff</th></tr></thead>
       <tbody>
-        <tr><td><b>Gradient boosting</b> (chosen)</td><td>Learns interactions like hour × weekday × rain on its own, Poisson loss fits counts, copes with missing history when a station was closed, trains in seconds. Less transparent than a linear model and needs tuning: learning rate <span id="p-lr"></span>, <span id="p-leaf"></span> leaves and <span id="p-it"></span> trees were picked on the 2025 validation months, never on the test data.</td></tr>
-        <tr><td><b>Ridge regression</b> (comparison)</td><td>Simple and interpretable, but every effect is additive and it can predict negative counts.</td></tr>
-        <tr><td>LSTM neural network, SARIMA</td><td>Built for sequences, but need much more tuning, a GPU or one model per station, and are harder to explain. Not used.</td></tr>
+        <tr><td><b>Gradient boosting</b><br>(chosen)</td><td>Learns interactions like hour × weekday × rain on its own, suits counts (Poisson loss), copes with missing history, trains in seconds. Less transparent; settings were tuned on 2025 data only.</td></tr>
+        <tr><td><b>Ridge regression</b><br>(compared)</td><td>Simple and interpretable, but adds every effect up separately, so it cannot learn that rain matters more at rush hour. <span id="ridge-res"></span></td></tr>
+        <tr><td>LSTM, SARIMA<br>(not used)</td><td>Made for sequences, but need far more tuning, a GPU or one model per station, and are hard to explain.</td></tr>
       </tbody>
     </table></div>
   </div>
+  <div>
+    <h2>Data preparation</h2>
+    <div class="scroll"><table id="t-clean"></table></div>
+    <p class="note">Files before April 2023 use different station IDs and are left out. A station with no trips all day was probably closed; those days are excluded rather than counted as zero demand.</p>
+  </div>
 </div></section>
 
-<section class="band"><div class="wrap cols">
-  <div>
-    <h2>Data</h2>
-    <p><b>Trips:</b> <a href="https://bluebikes.com/system-data">Bluebikes System Data</a>, one CSV per month with every trip, from <a href="https://s3.amazonaws.com/hubway-data/index.html">s3.amazonaws.com/hubway-data</a>. April 2023 to October 2026; earlier files use incompatible station IDs.</p>
-    <p><b>Weather:</b> <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo</a> hourly history for training and its forecast API for the live page. <b>Calendar:</b> Massachusetts holidays and MIT term dates from the <a href="https://registrar.mit.edu/calendar">MIT Registrar</a>.</p>
-    <div class="scroll"><table id="t-clean"></table></div>
-    <p class="note">A station with no pickups and no drop-offs all day was most likely closed, so those days do not count as "zero demand".</p>
-    <div class="split" id="split"></div>
-    <p class="note">Data split by time, so the model never sees the future during training. Tuning used only the validation months; the test months were used once.</p>
+<section class="band"><div class="wrap">
+  <h2>Evaluation: tested on ten months the model never saw</h2>
+  <p>The data is split by time so the model never sees the future: trained on April 2023 to June 2025, tuned on July to December 2025, and tested once on January to October 2026.</p>
+  <div class="split" id="split"></div>
+  <p><b>Measures.</b> MAE: how many bikes per hour a forecast is off on average, easy to read. RMSE: punishes big misses more, which matter most at rush hour. For the planner itself: how often its risk level matches the level computed from the real trips, and how many truly critical hours it catches.</p>
+  <div class="figs">
+    <div><div class="big blue" id="f-plan">…</div><span>model error, bikes per station-hour</span></div>
+    <div><div class="big" id="f-base">…</div><span>best non-AI rule</span></div>
+    <div><div class="big" id="f-gain">…</div><span>smaller error than the rule</span></div>
+    <div><div class="big" id="f-test">…</div><span>test station-hours</span></div>
   </div>
-  <div>
-    <h2>Where it still fails</h2>
-    <ul>
-      <li><span class="fail">Spikes no input explains</span>: events, a class letting out, a group ride.</li>
-      <li><span class="fail">Rush-hour peaks</span> are off by about 2 to 3 bikes per hour at my stations, enough to decide whether a small station runs empty.</li>
-      <li><span class="fail">Rare periods</span>: snowstorms, construction closures, move-in week.</li>
-      <li><span class="fail">Demand, not availability</span>: if a station is empty nobody can take a bike, so recorded pickups understate true demand.</li>
-    </ul>
-    <h2 style="margin-top:28px">How the code handles bad input</h2>
-    <ul>
-      <li>Cleaning drops unreadable timestamps and trips under 1 minute or over 24 hours, and stops with a clear message if a file has an unexpected format.</li>
-      <li>The command-line tool rejects unknown or ambiguous stations, unreadable dates, dates outside the data range and impossible weather such as negative rain.</li>
-      <li>If the weather forecast cannot be downloaded, the forecast uses historical averages and says so on this page; if trip data is late, it uses the history that is available. If the forecast is older than its first day, the page says so instead of calling it "today".</li>
-      <li>23 automated tests cover these cases and check that the live forecast computes its inputs exactly as in training.</li>
-    </ul>
+  <div class="ctrl">
+    <div class="tabs" id="tabs" role="group" aria-label="Station"></div>
+    <label class="wk" for="wk"><span>Week</span><input type="range" id="wk" min="0" max="41" value="39"><output id="wkout"></output></label>
+  </div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Actual pickups</span><span><i style="background:var(--blue);height:4px"></i>Model forecast</span><span><i style="background:repeating-linear-gradient(90deg,var(--grey) 0 5px,transparent 5px 8px)"></i>Weekday-hour average (non-AI)</span><span><i style="background:color-mix(in srgb,var(--blue) 25%,transparent);height:10px"></i>Rain over 1 mm/h</span></div>
+  <div class="fig" id="chart" role="img" aria-label="Hourly pickups for the selected station and week"><svg></svg></div>
+  <p class="note" id="weekstat"></p>
+  <div class="cols" style="margin-top:20px">
+    <div><h3>Hourly pickups</h3><div class="scroll"><table id="t-overall"></table></div><p class="note" id="extra"></p></div>
+    <div><h3>The bike-or-walk planner</h3><div class="scroll"><table id="t-net"></table></div><p class="note">Real dock counts are not in the published data, so this checks the balance from trips, not how many bikes actually stood there.</p></div>
+  </div>
+  <div class="cols" style="margin-top:8px">
+    <div><h3>By condition (MAE)</h3><div class="scroll"><table id="t-cond"></table></div></div>
+    <div><h3>My three stations (MAE)</h3><div class="scroll"><table id="t-focus"></table></div></div>
   </div>
 </div></section>
 
 <section class="band alt"><div class="wrap cols">
   <div>
+    <h2>Findings and where it still fails</h2>
+    <ul>
+      <li>The model beats both non-AI rules by about 20%, at each of my stations and in every condition, most clearly in rain and at rush hour.</li>
+      <li>The planner flags about 3.5 times as many truly critical hours as "walk / bus" as the rule does. For "any warning at all" both are about equal (87%).</li>
+      <li><span class="fail">Still fails:</span> in about one critical hour in eight it says "Bike"; sudden spikes (events, a class letting out) are missed; snow days and closures are rare in the data.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Handling errors and unexpected input</h2>
+    <ul>
+      <li>Cleaning removes broken trips (under 1 minute, over 24 hours, unreadable times) and stops with a clear message if a file has an unexpected format.</li>
+      <li>The forecast tool rejects unknown stations, bad dates and impossible weather (e.g. negative rain).</li>
+      <li>No weather forecast available: it falls back to historical averages and says so. Old forecast: the page says it is out of date.</li>
+      <li>23 automated tests cover these cases.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
     <h2>Limitations</h2>
     <ul>
-      <li>Testing used observed weather; live forecasts use a weather forecast, which is less certain several days ahead.</li>
-      <li>November and December, with exams, holidays and snow, are not in the test period.</li>
-      <li>MIT term dates are approximate and treated as a single on/off flag.</li>
-      <li>Only 20 stations around MIT; the results may not carry over to other areas.</li>
-      <li>The bike / walk advice assumes each station starts the day in a normal state and ignores trucks that move bikes; it is an estimate of the trend from forecast trips, not a dock count, and it could not be validated against real dock data.</li>
-      <li>The weather thresholds (2 mm/h rain, any snow, −8°C, 40 km/h wind) are my own rules of thumb, not learned.</li>
-      <li>"Busy" and "very busy" compare each station with its own last year, not with how many docks it has.</li>
+      <li>The planner estimates the trend from trips; it does not know how full a station was at 5:00 or when trucks move bikes, and could not be checked against real dock counts.</li>
+      <li>Testing used observed weather; live forecasts rely on a weather forecast.</li>
+      <li>November and December (exams, holidays, snow) are not in the test period.</li>
+      <li>The weather thresholds and risk levels are my own rules of thumb.</li>
     </ul>
   </div>
   <div>
     <h2>Conclusion</h2>
-    <p>A gradient-boosting model forecasts hourly pickups at my stations about 20% more accurately than the best rule of thumb, even a week ahead and with month-old trip data, and it is best when it matters most: rush hours and rain. For me that makes the board above a useful guide for when to leave, while the Bluebikes app remains the source for live availability.</p>
-    <h3>Reproduce the results</h3>
-    <pre>pip install -r requirements.txt
-python src/download_data.py
-python src/build_dataset.py
-python src/train_evaluate.py
-python src/export_web_data.py
-python src/forecast.py
-python -m pytest tests/</pre>
-    <p><a href="https://github.com/tatiitataaa/hw4-ml-project">Source code, data and README on GitHub</a></p>
+    <p>Machine learning gives a clearly better forecast than rules of thumb, even a week ahead with month-old data. Turned into a bike-or-walk planner it tells me when to leave early, when to try Sidney / Erie instead of Vassar St, and when to plan for walking. It is a planning aid, not a guarantee: the Bluebikes app still shows the live situation.</p>
+    <p><a href="https://github.com/tatiitataaa/hw4-ml-project">Code, data and step-by-step reproduction (README) on GitHub</a></p>
   </div>
 </div></section>
 
@@ -403,34 +367,30 @@ function week(){
 function renderLive(){dayTabs();tripList("trip-am","am",AM);tripList("trip-pm","pm",PM);advice();board();week()}
 
 /* ---------- evaluation ---------- */
-const MODELS=["Same hour last week","Weekday-hour average","Recent profile, 7-14 weeks ago","Ridge regression","Gradient boosting (no weather)","Gradient boosting","Gradient boosting (7-day planning)"];
-const LABEL={"Same hour last week":"Rule: same hour last week (day-ahead)","Weekday-hour average":"Rule: weekday-hour average","Recent profile, 7-14 weeks ago":"Rule: same hour 7-14 weeks ago (planning)","Ridge regression":"Ridge regression (day-ahead)","Gradient boosting (no weather)":"Gradient boosting, no weather (day-ahead)","Gradient boosting":"Gradient boosting (day-ahead)","Gradient boosting (7-day planning)":"Gradient boosting (planning), used on this page"};
-const SHORTM={"Weekday-hour average":"Wkday avg","Recent profile, 7-14 weeks ago":"7-14 wk rule","Ridge regression":"Ridge","Gradient boosting":"GB day-ahead","Gradient boosting (7-day planning)":"GB planning"};
-const FM=["Weekday-hour average","Recent profile, 7-14 weeks ago","Ridge regression","Gradient boosting","Gradient boosting (7-day planning)"];
 const WEEK0=96; // 2026-01-05, the first Monday, is 96 hours after the test start
 const table=(el,head,rows,win)=>{el.innerHTML="<thead><tr>"+head.map((h,i)=>`<th class="${i?"n":""}">${esc(h)}</th>`).join("")+"</tr></thead><tbody>"+rows.map(r=>`<tr class="${r[0]===win?"win":""}">`+r.map((c,i)=>`<td class="${i?"n":""}">${esc(c)}</td>`).join("")+"</tr>").join("")+"</tbody>"};
 
 function fillEval(){
-  const m=D.metrics,o=m.overall,pl=o["Gradient boosting (7-day planning)"].MAE,b=o["Weekday-hour average"].MAE;
+  const m=D.metrics,o=m.overall,G="Gradient boosting (7-day planning)",A="Weekday-hour average",R7="Recent profile, 7-14 weeks ago",RP="Ridge regression (7-day planning)";
+  const pl=o[G].MAE,b=Math.min(o[A].MAE,o[R7].MAE),pc=x=>x==null?"–":Math.round(x*100)+"%";
   $("f-plan").textContent=f2(pl);$("f-base").textContent=f2(b);$("f-gain").textContent=Math.round((1-pl/b)*100)+"%";
   $("f-test").textContent=(m.split.n_test/1000).toFixed(0)+"k";
-  $("p-lr").textContent=m.gbm_params.learning_rate;$("p-leaf").textContent=m.gbm_params.max_leaf_nodes;$("p-it").textContent=m.gbm_params.max_iter;
-  $("nowx").textContent=`MAE ${f2(o["Gradient boosting (no weather)"].MAE)} vs ${f2(b)}`;
-  table($("t-overall"),["Method","MAE","RMSE","Bias"],MODELS.map(k=>[LABEL[k],f2(o[k].MAE),f2(o[k].RMSE),(o[k].bias>0?"+":"")+f2(o[k].bias)]),LABEL["Gradient boosting (7-day planning)"]);
-  table($("t-focus"),["Station",...FM.map(k=>SHORTM[k]),"Gain vs best rule"],Object.entries(m.focus_stations).map(([k,v])=>{const best=Math.min(v["Weekday-hour average"].MAE,v["Recent profile, 7-14 weeks ago"].MAE);return[k.slice(7),...FM.map(x=>f2(v[x].MAE)),Math.round((1-v["Gradient boosting (7-day planning)"].MAE/best)*100)+"%"]}));
-  table($("t-cond"),["Condition","Hours",...FM.map(k=>SHORTM[k])],Object.entries(m.by_condition).map(([k,v])=>[k,num(v.n_hours),...FM.map(x=>f2(v[x]))]));
+  const rows=[[A,"Rule: weekday-hour average"],[R7,"Rule: same hour 7-14 weeks ago"],[RP,"Ridge regression"],[G,"Gradient boosting"]].filter(([k])=>o[k]);
+  table($("t-overall"),["Method","MAE","RMSE"],rows.map(([k,l])=>[l,f2(o[k].MAE),f2(o[k].RMSE)]),"Gradient boosting");
+  if(o[RP])$("ridge-res").textContent=`Test error ${f2(o[RP].MAE)} vs ${f2(pl)} for gradient boosting.`;
+  $("extra").textContent=`With yesterday's trips (not available in practice) the model would reach ${f2(o["Gradient boosting"].MAE)}; without any weather input ${f2(o["Gradient boosting (no weather)"].MAE)}, still better than the rules.`;
+  if(m.net_flow&&m.dropoffs){const n=m.net_flow;
+    table($("t-net"),["Check","Rule","Model"],[
+      ["Returns per hour: MAE",f2(m.dropoffs[A].MAE),f2(m.dropoffs[G].MAE)],
+      ["Risk level matches reality",pc(n[A].risk_level_accuracy),pc(n[G].risk_level_accuracy)],
+      ["Critical hours flagged \"walk / bus\"",pc(n[A].high_risk_recall),pc(n[G].high_risk_recall)],
+      ["Critical hours with any warning",pc(n[A].high_risk_warned),pc(n[G].high_risk_warned)]]);}
+  table($("t-cond"),["Condition","Rule","Model"],Object.entries(m.by_condition).filter(([k])=>!k.startsWith("MIT")).map(([k,v])=>[k,f2(v[A]),f2(v[G])]));
+  table($("t-focus"),["Station","Rule","Model","Gain"],Object.entries(m.focus_stations).map(([k,v])=>{const r=Math.min(v[A].MAE,v[R7].MAE);return[k.slice(7).replace("Sidney Research Campus / Erie St at Waverly","Sidney / Erie St"),f2(r),f2(v[G].MAE),Math.round((1-v[G].MAE/r)*100)+"%"]}));
   const c=D.cleaning;
-  table($("t-clean"),["Cleaning step","Count"],[["Trips in all files",num(c.rows_total)],["Removed: under 1 minute",num(c.dropped_under_1min)],["Removed: over 24 hours",num(c.dropped_over_24h)],["Pickups kept at 20 MIT-area stations",num(c.mit_area_pickups_kept)],["Station-days flagged closed",num(c.station_days_flagged_closed)]]);
-  if(m.net_flow&&m.dropoffs){const n=m.net_flow,G="Gradient boosting (7-day planning)",A="Weekday-hour average",pc=x=>x==null?"–":Math.round(x*100)+"%";
-    table($("t-net"),["Check (test period 2026)","Non-AI rule","Planning model"],[
-      ["Returns per station-hour: MAE",f2(m.dropoffs[A].MAE),f2(m.dropoffs[G].MAE)],
-      ["Running balance since 5:00: MAE in bikes",f2(n[A].cum_net_MAE),f2(n[G].cum_net_MAE)],
-      ["Risk level agreement",pc(n[A].risk_level_accuracy),pc(n[G].risk_level_accuracy)],
-      ["High-risk hours caught as high (recall)",pc(n[A].high_risk_recall),pc(n[G].high_risk_recall)],
-      ["High-risk hours with at least a warning (\"Possible\" or worse)",pc(n[A].high_risk_warned),pc(n[G].high_risk_warned)],
-      ["High-risk warnings that were right (precision)",pc(n[A].high_risk_precision),pc(n[G].high_risk_precision)]]);}
+  table($("t-clean"),["Step","Count"],[["Trips in all files",num(c.rows_total)],["Removed: under 1 minute",num(c.dropped_under_1min)],["Removed: over 24 hours",num(c.dropped_over_24h)],["Pickups kept at 20 MIT-area stations",num(c.mit_area_pickups_kept)]]);
   const sp=m.split,tot=sp.n_train+sp.n_val+sp.n_test;
-  $("split").innerHTML=[["tr","Train · Apr 2023 – Jun 2025",sp.n_train],["va","Validation · H2 2025",sp.n_val],["te","Test · Jan – Oct 2026",sp.n_test]].map(([c,l,n])=>`<div class="${c}" style="width:${(n/tot*100).toFixed(1)}%" title="${esc(l)}">${esc(l)}</div>`).join("");
+  $("split").innerHTML=[["tr","Train · Apr 2023 – Jun 2025",sp.n_train],["va","Tune · H2 2025",sp.n_val],["te","Test · Jan – Oct 2026",sp.n_test]].map(([c,l,n])=>`<div class="${c}" style="width:${(n/tot*100).toFixed(1)}%" title="${esc(l)}">${esc(l)}</div>`).join("");
 }
 
 function stTabs(){

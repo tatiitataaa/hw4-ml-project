@@ -15,6 +15,11 @@
       "RMSE": 2.7618911928199497,
       "bias": 0.13151866190463027
     },
+    "Ridge regression (7-day planning)": {
+      "MAE": 1.8737335483140467,
+      "RMSE": 2.9492624293909655,
+      "bias": 0.5052720529242867
+    },
     "Gradient boosting (no weather)": {
       "MAE": 1.6074388855997155,
       "RMSE": 2.67796798979644,
@@ -53,6 +58,11 @@
         "RMSE": 3.818557801314096,
         "bias": -0.05411093825031245
       },
+      "Ridge regression (7-day planning)": {
+        "MAE": 2.847884110689817,
+        "RMSE": 4.0746542134474355,
+        "bias": 0.5907684830379099
+      },
       "Gradient boosting (no weather)": {
         "MAE": 2.410957999227427,
         "RMSE": 3.6963783778652988,
@@ -89,6 +99,11 @@
         "MAE": 1.0814360171467279,
         "RMSE": 1.691960866854005,
         "bias": 0.23129503084062594
+      },
+      "Ridge regression (7-day planning)": {
+        "MAE": 1.2352388287656395,
+        "RMSE": 1.9099686525440016,
+        "bias": 0.49884325003672936
       },
       "Gradient boosting (no weather)": {
         "MAE": 0.9709731183962221,
@@ -127,6 +142,11 @@
         "RMSE": 5.119379392226605,
         "bias": -0.12058351377860115
       },
+      "Ridge regression (7-day planning)": {
+        "MAE": 4.043575806759858,
+        "RMSE": 5.532983584451574,
+        "bias": 0.8047512428587441
+      },
       "Gradient boosting (no weather)": {
         "MAE": 3.2582561518132054,
         "RMSE": 4.998150134028701,
@@ -155,6 +175,7 @@
       "Same hour last week": 2.912989434431324,
       "Weekday-hour average": 2.642411438398132,
       "Ridge regression": 1.817743137296756,
+      "Ridge regression (7-day planning)": 2.0370691551586404,
       "Gradient boosting (no weather)": 2.6879427939293046,
       "Gradient boosting": 1.3146790591202873,
       "Recent profile, 7-14 weeks ago": 2.38891355174761,
@@ -165,6 +186,7 @@
       "Same hour last week": 2.0120352371892967,
       "Weekday-hour average": 1.8658907087271062,
       "Ridge regression": 1.6756925429887164,
+      "Ridge regression (7-day planning)": 1.8499039360212721,
       "Gradient boosting (no weather)": 1.5165575734949344,
       "Gradient boosting": 1.5240807844255153,
       "Recent profile, 7-14 weeks ago": 1.9460197160463921,
@@ -175,6 +197,7 @@
       "Same hour last week": 2.154562383612663,
       "Weekday-hour average": 2.3245204178640275,
       "Ridge regression": 1.635833322743597,
+      "Ridge regression (7-day planning)": 1.8118789749237187,
       "Gradient boosting (no weather)": 1.503879083905244,
       "Gradient boosting": 1.497529715471805,
       "Recent profile, 7-14 weeks ago": 2.276828666755343,
@@ -185,6 +208,7 @@
       "Same hour last week": 2.085419194983819,
       "Weekday-hour average": 1.920613493684042,
       "Ridge regression": 1.6869717601295426,
+      "Ridge regression (7-day planning)": 1.8666615205385793,
       "Gradient boosting (no weather)": 1.6119593120366813,
       "Gradient boosting": 1.5293356347771636,
       "Recent profile, 7-14 weeks ago": 1.909200305324395,
@@ -195,6 +219,7 @@
       "Same hour last week": 2.0701673434231576,
       "Weekday-hour average": 1.9556910919308983,
       "Ridge regression": 1.7063604529453116,
+      "Ridge regression (7-day planning)": 1.882337979302581,
       "Gradient boosting (no weather)": 1.6019389500012513,
       "Gradient boosting": 1.529658708677492,
       "Recent profile, 7-14 weeks ago": 2.047958799152736,
@@ -205,6 +230,7 @@
       "Same hour last week": 3.082098251457119,
       "Weekday-hour average": 2.940285398794753,
       "Ridge regression": 2.419657496057774,
+      "Ridge regression (7-day planning)": 2.73349239950474,
       "Gradient boosting (no weather)": 2.3449494726657307,
       "Gradient boosting": 2.2054621981676354,
       "Recent profile, 7-14 weeks ago": 2.982125180074805,
@@ -215,6 +241,7 @@
       "Same hour last week": 0.46389120177629756,
       "Weekday-hour average": 0.4305073710768735,
       "Ridge regression": 0.5873934743144762,
+      "Ridge regression (7-day planning)": 0.6972838777874286,
       "Gradient boosting (no weather)": 0.40759663257285145,
       "Gradient boosting": 0.40881335402002017,
       "Recent profile, 7-14 weeks ago": 0.4255080091986836,

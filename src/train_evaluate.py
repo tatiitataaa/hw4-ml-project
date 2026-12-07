@@ -14,6 +14,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.inspection import permutation_importance
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.pipeline import make_pipeline
@@ -41,11 +42,13 @@ def metrics(y, p):
             "bias": float(np.mean(p - y))}
 
 
-def make_ridge():
+def make_ridge(features=FEATURES):
     cats = ["station_code", "hour_of_day", "day_of_week", "month"]
-    nums = [c for c in FEATURES if c not in cats]
+    nums = [c for c in features if c not in cats]
+    # Ridge cannot handle missing values (e.g. no history from a year earlier): fill with the median.
+    num_pipe = make_pipeline(SimpleImputer(strategy="median"), StandardScaler())
     pre = ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore"), cats),
-                             ("num", StandardScaler(), nums)])
+                             ("num", num_pipe, nums)])
     return make_pipeline(pre, Ridge(alpha=1.0))
 
 
@@ -148,7 +151,7 @@ def evaluate(test, preds):
 def plot_figures(test, preds, importances, results):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     colors = {"Same hour last week": "#9aa0a6", "Weekday-hour average": "#5f6368",
-              "Ridge regression": "#f4a73b", "Gradient boosting (no weather)": "#8ab4f8",
+              "Ridge regression": "#f4a73b", "Ridge regression (7-day planning)": "#f7c77e", "Gradient boosting (no weather)": "#8ab4f8",
               "Gradient boosting": "#1a73e8", "Recent profile, 7-14 weeks ago": "#b0b6bd",
               "Gradient boosting (7-day planning)": "#0b3d91"}
 
@@ -216,11 +219,13 @@ def main():
     gbm_no_wx = make_gbm(no_wx, **best).fit(trval[no_wx], trval["pickups"])
     # 7-day planning model: only history that is >= 7 weeks old (trip data is published late).
     gbm_plan = make_gbm(PLAN_FEATURES, **best).fit(trval[PLAN_FEATURES], trval["pickups"])
+    ridge_plan = make_ridge(PLAN_FEATURES).fit(trval[PLAN_FEATURES], trval["pickups"])
 
     preds = {
         "Same hour last week": test["lag_168h"].to_numpy(),
         "Weekday-hour average": baseline_hist_mean(trval, test),
         "Ridge regression": np.clip(ridge.predict(test[FEATURES]), 0, None),
+        "Ridge regression (7-day planning)": np.clip(ridge_plan.predict(test[PLAN_FEATURES]), 0, None),
         "Gradient boosting (no weather)": gbm_no_wx.predict(test[no_wx]),
         "Gradient boosting": gbm.predict(test[FEATURES]),
         # Planning setting (what is known up to 7 weeks ahead):

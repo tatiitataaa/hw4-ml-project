@@ -20,6 +20,7 @@ and returns (running balance since 5:00 vs. dock count), not live dock data.
 | Weekday-hour average (non-AI) | any | 1.94 | 3.25 |
 | Same hour 7-14 weeks ago (non-AI) | planning | 1.97 | 3.44 |
 | Ridge regression | day-ahead | 1.70 | 2.76 |
+| Ridge regression | 7-day planning | 1.87 | 2.95 |
 | Gradient boosting, no weather inputs | day-ahead | 1.61 | 2.68 |
 | Gradient boosting | day-ahead | 1.53 | 2.52 |
 | **Gradient boosting (used on the webpage)** | **7-day planning** | **1.56** | **2.56** |
