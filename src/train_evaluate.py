@@ -19,8 +19,9 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from config import FIG_DIR, FIRST_MONTH, FOCUS_STATIONS, RESULTS_DIR, ROOT
-from features import FEATURES, LAG_COLS, PLAN_FEATURES, WEATHER_COLS, load_model_table
+from config import (CAPACITY, DAY_START_HOUR, FIG_DIR, FIRST_MONTH, FOCUS_STATIONS, RESULTS_DIR,
+                    RISK_HIGH, RISK_MEDIUM, ROOT)
+from features import DROP_FEATURES, FEATURES, LAG_COLS, PLAN_FEATURES, WEATHER_COLS, load_model_table
 
 TRAIN_END, VAL_END, TEST_END = "2025-07-01", "2026-01-01", "2026-11-01"
 SEED = 0
@@ -70,11 +71,52 @@ def tune_gbm(train, val):
     return best, log
 
 
-def baseline_hist_mean(train, test):
-    """Non-AI rule: average pickups for this station, weekday and hour in the training period."""
-    table = train.groupby(["station_id", "day_of_week", "hour_of_day"])["pickups"].mean()
+def baseline_hist_mean(train, test, target="pickups"):
+    """Non-AI rule: average of `target` for this station, weekday and hour in the training period."""
+    table = train.groupby(["station_id", "day_of_week", "hour_of_day"])[target].mean()
     keys = pd.MultiIndex.from_frame(test[["station_id", "day_of_week", "hour_of_day"]])
-    return table.reindex(keys).fillna(train["pickups"].mean()).to_numpy()
+    return table.reindex(keys).fillna(train[target].mean()).to_numpy()
+
+
+def risk_level(cum_net, capacity):
+    """0 = low, 1 = medium, 2 = high, for 'no bike' (cum_net > 0) or 'no free dock' (cum_net < 0)."""
+    share = np.abs(cum_net) / capacity
+    return np.where(share >= RISK_HIGH, 2, np.where(share >= RISK_MEDIUM, 1, 0))
+
+
+def evaluate_net_flow(test, methods):
+    """Check the basis of the empty/full risk at the focus stations.
+
+    methods: {name: (predicted pickups, predicted drop-offs)}, arrays aligned with `test` rows.
+    Reports the error of the cumulative net flow (pickups - drop-offs since DAY_START_HOUR, in bikes)
+    and how often the predicted risk level matches the level computed from the real trips.
+    """
+    t = test[["station_id", "hour", "hour_of_day", "pickups", "dropoffs"]].copy()
+    for name, (pick, drop) in methods.items():
+        t[name] = pick - drop
+    t = t[t["station_id"].isin(CAPACITY) & (t["hour_of_day"] >= DAY_START_HOUR)]
+    t["date"] = t["hour"].dt.date
+    groups = [t["station_id"], t["date"]]
+    actual = (t["pickups"] - t["dropoffs"]).groupby(groups).cumsum().to_numpy()
+    cap = t["station_id"].map(CAPACITY).to_numpy()
+    signed = lambda c: risk_level(c, cap) * np.sign(c)  # +2 no bike ... -2 no dock
+    true_lvl = signed(actual)
+    out = {"n_station_hours": len(t), "share_hours_high_risk_actual": float(np.mean(np.abs(true_lvl) == 2))}
+    for name in methods:
+        pred = t[name].groupby(groups).cumsum().to_numpy()
+        lvl = signed(pred)
+        high_true, high_pred = np.abs(true_lvl) == 2, np.abs(lvl) == 2
+        out[name] = {
+            "cum_net_MAE": float(np.mean(np.abs(pred - actual))),
+            "risk_level_accuracy": float(np.mean(lvl == true_lvl)),
+            "high_risk_recall": float(np.mean(lvl[high_true] == true_lvl[high_true])) if high_true.any() else None,
+            "high_risk_precision": float(np.mean(lvl[high_pred] == true_lvl[high_pred])) if high_pred.any() else None,
+            # The costly mistake for a rider: a truly high-risk hour shown as "fine". How often does the
+            # planner at least warn (medium or high, same direction) in those hours?
+            "high_risk_warned": float(np.mean((np.sign(lvl[high_true]) == np.sign(true_lvl[high_true]))
+                                              & (np.abs(lvl[high_true]) >= 1))) if high_true.any() else None,
+        }
+    return out
 
 
 def evaluate(test, preds):
@@ -199,11 +241,24 @@ def main():
     importances = dict(zip(PLAN_FEATURES, pi.importances_mean))
     results["permutation_importance"] = {k: float(v) for k, v in importances.items()}
 
+    # ---- Drop-offs and net flow, the basis of the empty/full risk on the webpage ----
+    gbm_drop = make_gbm(DROP_FEATURES, **best).fit(trval[DROP_FEATURES], trval["dropoffs"])
+    drop_gbm = gbm_drop.predict(test[DROP_FEATURES])
+    drop_rule = baseline_hist_mean(trval, test, target="dropoffs")
+    yd = test["dropoffs"].to_numpy()
+    results["dropoffs"] = {"Weekday-hour average": metrics(yd, drop_rule),
+                           "Gradient boosting (7-day planning)": metrics(yd, drop_gbm)}
+    results["net_flow"] = evaluate_net_flow(test, {
+        "Weekday-hour average": (preds["Weekday-hour average"], drop_rule),
+        "Gradient boosting (7-day planning)": (preds["Gradient boosting (7-day planning)"], drop_gbm)})
+
     RESULTS_DIR.mkdir(exist_ok=True)
     (RESULTS_DIR / "metrics.json").write_text(json.dumps(results, indent=2))
-    out = test[["station_id", "station_name", "hour", "pickups"]].copy()
+    out = test[["station_id", "station_name", "hour", "pickups", "dropoffs"]].copy()
     for n, p in preds.items():
         out[n] = np.round(p, 3)
+    out["Dropoffs: weekday-hour average"] = np.round(drop_rule, 3)
+    out["Dropoffs: gradient boosting (7-day planning)"] = np.round(drop_gbm, 3)
     out.to_csv(RESULTS_DIR / "test_predictions.csv", index=False)
     (ROOT / "models").mkdir(exist_ok=True)
     with open(ROOT / "models" / "gbm.pkl", "wb") as f:
@@ -218,7 +273,13 @@ def main():
         pickle.dump({"model": gbm_plan_live, "features": PLAN_FEATURES, "trained_through": str(full["hour"].max()),
                      "station_codes": dict(zip(df["station_id"], df["station_code"]))}, f)
 
+    gbm_drop_live = make_gbm(DROP_FEATURES, **best).fit(full[DROP_FEATURES], full["dropoffs"])
+    with open(ROOT / "models" / "gbm_plan_drop.pkl", "wb") as f:
+        pickle.dump({"model": gbm_drop_live, "features": DROP_FEATURES, "trained_through": str(full["hour"].max()),
+                     "station_codes": dict(zip(df["station_id"], df["station_code"]))}, f)
+
     plot_figures(test, preds, importances, results)
+    print(json.dumps({"dropoffs": results["dropoffs"], "net_flow": results["net_flow"]}, indent=2))
     print(json.dumps(results["overall"], indent=2))
     print(json.dumps(results["focus_stations"], indent=2))
     print(json.dumps(results["by_condition"], indent=2))

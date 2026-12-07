@@ -18,3 +18,4 @@ secrets*
 data/raw/
 models/*
 !models/gbm_plan.pkl
+!models/gbm_plan_drop.pkl

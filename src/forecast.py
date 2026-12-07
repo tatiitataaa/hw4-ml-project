@@ -17,7 +17,8 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from config import FOCUS_STATIONS, LAT, LON, PROCESSED_DIR, ROOT
+from config import (CAPACITY, DAY_START_HOUR, FOCUS_STATIONS, LAT, LON, PROCESSED_DIR, RISK_HIGH,
+                    RISK_MEDIUM, ROOT)
 from download_data import fetch
 from features import WEATHER_COLS, add_calendar, plan_features_for_hours
 
@@ -46,9 +47,19 @@ def weather_forecast(hours, history):
             "historical average (forecast unavailable)"
 
 
+def cumulative_net(pickups, dropoffs, hours):
+    """Bikes taken minus bikes returned since DAY_START_HOUR of the same day (0 before that hour).
+    Positive = the station is losing bikes (risk: no bike); negative = filling up (risk: no free dock)."""
+    net = pd.Series(np.asarray(pickups) - np.asarray(dropoffs), index=hours)
+    net[hours.hour < DAY_START_HOUR] = 0.0
+    return net.groupby(hours.date).cumsum().to_numpy()
+
+
 def main():
     with open(ROOT / "models" / "gbm_plan.pkl", "rb") as f:
         bundle = pickle.load(f)
+    with open(ROOT / "models" / "gbm_plan_drop.pkl", "rb") as f:
+        drop_bundle = pickle.load(f)
     counts = pd.read_csv(PROCESSED_DIR / "hourly_station_counts.csv.gz", parse_dates=["hour"])
     history_wx = pd.read_csv(PROCESSED_DIR / "weather_hourly.csv", parse_dates=["hour"]).groupby("hour").mean()
 
@@ -70,8 +81,12 @@ def main():
         observed = c["pickups"].where(c["station_open"] == 1)
         X = base.copy()
         X[["profile_w7_14", "lag_52w"]] = plan_features_for_hours(observed, hours).to_numpy()
+        observed_d = c["dropoffs"].where(c["station_open"] == 1)
+        X[["d_profile_w7_14", "d_lag_52w"]] = plan_features_for_hours(observed_d, hours).to_numpy()
         X["station_code"] = bundle["station_codes"][sid]
         pred = np.clip(bundle["model"].predict(X[bundle["features"]]), 0, None)
+        drop = np.clip(drop_bundle["model"].predict(X[drop_bundle["features"]]), 0, None)
+        cum = cumulative_net(pred, drop, hours)
 
         # "How busy" thresholds: compare with this station's typical day over its last year
         # (average per weekday and hour, 6:00-23:00). Absolute floors stop a station with
@@ -80,6 +95,8 @@ def main():
                    & (c.index.hour >= 6)]
         typical = recent.groupby([recent.index.day_of_week, recent.index.hour])["pickups"].mean()
         out_stations[sid] = {"name": name, "pred": [round(float(v), 1) for v in pred],
+                             "drop": [round(float(v), 1) for v in drop],
+                             "cum": [round(float(v), 1) for v in cum], "capacity": CAPACITY[sid],
                              "busy": round(max(BUSY_FLOOR, float(typical.quantile(0.6))), 1),
                              "very_busy": round(max(VERY_BUSY_FLOOR, float(typical.quantile(0.9))), 1)}
 
@@ -93,6 +110,8 @@ def main():
         "precip": [round(float(v), 1) for v in wx["precipitation"]],
         "snow": [round(float(v), 2) for v in wx["snowfall"]],
         "stations": out_stations,
+        "risk": {"medium": RISK_MEDIUM, "high": RISK_HIGH, "day_start": DAY_START_HOUR},
+        "wind": [round(float(v), 1) for v in wx["wind_speed_10m"]],
     }
     path = ROOT / "docs" / "data" / "forecast.json"
     path.write_text(json.dumps(result, separators=(",", ":")))

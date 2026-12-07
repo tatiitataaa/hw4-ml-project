@@ -26,6 +26,9 @@ FEATURES = ["station_code"] + CALENDAR_COLS + WEATHER_COLS + LAG_COLS
 PLAN_WEEKS = range(7, 15)   # same weekday and hour, 7 to 14 weeks before the target hour
 PLAN_LAG_COLS = ["profile_w7_14", "lag_52w"]
 PLAN_FEATURES = ["station_code"] + CALENDAR_COLS + WEATHER_COLS + PLAN_LAG_COLS
+# Same idea for drop-offs (bikes returned), used to estimate whether a station runs empty or full.
+DROP_LAG_COLS = ["d_profile_w7_14", "d_lag_52w"]
+DROP_FEATURES = ["station_code"] + CALENDAR_COLS + WEATHER_COLS + DROP_LAG_COLS
 
 
 def add_calendar(df):
@@ -55,6 +58,9 @@ def add_lags(df):
     # Planning-model features (see PLAN_WEEKS); the grid is complete, so shifting rows = shifting hours.
     df["profile_w7_14"] = pd.concat([g.shift(168 * k) for k in PLAN_WEEKS], axis=1).mean(axis=1)
     df["lag_52w"] = g.shift(168 * 52)   # same weekday and hour, 364 days earlier
+    gd = df["dropoffs"].where(df["station_open"] == 1).groupby(df["station_id"])
+    df["d_profile_w7_14"] = pd.concat([gd.shift(168 * k) for k in PLAN_WEEKS], axis=1).mean(axis=1)
+    df["d_lag_52w"] = gd.shift(168 * 52)
     return df
 
 

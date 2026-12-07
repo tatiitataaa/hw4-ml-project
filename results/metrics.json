@@ -299,5 +299,35 @@
     "relative_humidity_2m": 0.04397702679055541,
     "profile_w7_14": 0.5323911615949802,
     "lag_52w": 0.024765083790473597
+  },
+  "dropoffs": {
+    "Weekday-hour average": {
+      "MAE": 1.9245301236269376,
+      "RMSE": 3.2565073692651136,
+      "bias": 0.29826789017887717
+    },
+    "Gradient boosting (7-day planning)": {
+      "MAE": 1.5212049614637755,
+      "RMSE": 2.457576750574869,
+      "bias": 0.20414762641973808
+    }
+  },
+  "net_flow": {
+    "n_station_hours": 17157,
+    "share_hours_high_risk_actual": 0.1914670396922539,
+    "Weekday-hour average": {
+      "cum_net_MAE": 6.470051732871994,
+      "risk_level_accuracy": 0.6062248644867984,
+      "high_risk_recall": 0.12115677321156773,
+      "high_risk_precision": 0.6622296173044925,
+      "high_risk_warned": 0.8633181126331811
+    },
+    "Gradient boosting (7-day planning)": {
+      "cum_net_MAE": 6.283869403892471,
+      "risk_level_accuracy": 0.6617707058343534,
+      "high_risk_recall": 0.4374429223744292,
+      "high_risk_precision": 0.6537761601455869,
+      "high_risk_warned": 0.8651445966514459
+    }
   }
 }

@@ -13,7 +13,7 @@
    COLOUR white ground, near-black ink, bike-share blue for busy, warm red for very busy, pale blue-grey for quiet
    TYPE Archivo wide 800 for headings and numerals + Inter for text
    LAYOUT title, who-it-is-for strip, day tabs; board two-thirds with advice and week table beside; phone stacks title, tabs, board, advice */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1118);--ink:light-dark(#10141a,#e8edf3);--mute:light-dark(#5b6470,#9aa5b1);--rule:light-dark(#dfe3e8,#26303b);--blue:light-dark(#0a5bd3,#5c9dff);--red:light-dark(#d4351c,#ff7a63);--quiet:light-dark(#c9d3df,#3a4757);--grey:light-dark(#8a939e,#7d8894);--panel:light-dark(#f5f7fa,#121a24)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1118);--ink:light-dark(#10141a,#e8edf3);--mute:light-dark(#5b6470,#9aa5b1);--rule:light-dark(#dfe3e8,#26303b);--blue:light-dark(#0a5bd3,#5c9dff);--red:light-dark(#d4351c,#ff7a63);--quiet:light-dark(#c9d3df,#3a4757);--grey:light-dark(#8a939e,#7d8894);--panel:light-dark(#f5f7fa,#121a24);--go:light-dark(#0f7b3f,#4cc27e);--maybe:light-dark(#a35300,#f0a34a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -49,6 +49,19 @@ button:focus-visible,input:focus-visible,tr[tabindex]:focus-visible{outline:2px 
 .cell span{font-size:14px;white-space:nowrap}
 .cell.vb span{color:var(--red);font-weight:600}
 .lv-q{background:var(--quiet)}.lv-b{background:var(--blue)}.lv-vb{background:var(--red)}
+.trips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px 28px}
+.trips h3{margin:0}
+.trips .sub{margin:2px 0 8px}
+.row{display:grid;grid-template-columns:3.4em 7.6em minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.row .t{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:700;font-size:17px}
+.row .why{font-size:14px;color:var(--mute);line-height:1.35}
+.v{font-size:14px;font-weight:600;padding:4px 8px;border-radius:4px;text-align:center;white-space:nowrap}
+.v0{color:var(--go);background:color-mix(in srgb,var(--go) 14%,transparent)}
+.v1{color:var(--maybe);background:color-mix(in srgb,var(--maybe) 16%,transparent)}
+.v2{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.v0b{background:var(--go)}.v1b{background:var(--maybe)}.v2b{background:var(--red)}
+.risk{font-size:12px;color:var(--mute);white-space:nowrap}
+.risk.hi{color:var(--red);font-weight:600}
 .side h3:first-child{margin-top:0}
 .advice{list-style:none;padding:0;margin:0}
 .advice li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.5}
@@ -98,16 +111,16 @@ li{margin-bottom:6px}
 .fail{color:var(--red);font-weight:600}
 footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
 .err{color:var(--red)}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.board{column-gap:6px}.board .w{font-size:12px}.cell span{font-size:13px}.fig{min-height:290px}.hide-s{display:none}}
+@media(max-width:600px){.row{grid-template-columns:3em 6.6em minmax(0,1fr);gap:8px}table{font-size:13px}th,td{padding:6px 4px}.board{column-gap:6px}.board .w{font-size:12px}.cell span{font-size:13px}.fig{min-height:290px}.hide-s{display:none}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>When should I grab a Bluebike near Graduate Junction?</h1>
-  <p class="lede">A forecast for MIT students who live around Vassar Street, like me. For my three stations it predicts how many people will take a bike in each hour of the coming 8 days. More pickups means more people competing for the same bikes, so the very busy hours are when a station is most likely to run out.</p>
+  <h1>When can I count on a Bluebike near Graduate Junction?</h1>
+  <p class="lede">A planner for MIT students who live around Vassar Street, like me. For each hour of the coming 8 days it says whether biking to campus and back looks reliable, or whether my home station is likely to be out of bikes, the campus station out of free docks, or the weather too bad, so I should walk or take the bus.</p>
   <div class="who">
-    <div><b>Who it is for</b>Graduate Junction and West Campus residents planning when to leave</div>
-    <div><b>What it predicts</b>Bike pickups per hour (demand). Not how many bikes are docked right now: check the Bluebikes app for that.</div>
+    <div><b>Who it is for</b>Graduate Junction and West Campus residents riding to and from main campus</div>
+    <div><b>What it tells you</b>For each departure hour: bike, bike with a backup plan, or walk / bus. An estimate from forecast pickups and returns, not live dock data: the Bluebikes app shows that.</div>
     <div><b>Forecast made</b><span id="gen">…</span></div>
   </div>
 
@@ -115,21 +128,36 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
   <div class="tabs" id="days" role="group" aria-label="Day"></div>
   <div class="main">
     <div>
-      <div class="board" id="board" aria-live="polite"></div>
-      <div class="key"><span><i class="lv-q"></i>Quiet</span><span><i class="lv-b"></i>Busy: among the busiest 40% of hours in this station's typical week (at least 3 pickups)</span><span><i class="lv-vb"></i>Very busy: busiest 10% (at least 6)</span></div>
-      <p class="note">Bars share one scale, so the much busier Mass Ave station has longer bars. Colours compare each station with its own normal day.</p>
+      <div class="trips">
+        <div><h3>To campus</h3><p class="note sub">Take a bike at Vassar St or Sidney / Erie, return it at Mass Ave / Amherst</p><div id="trip-am"></div></div>
+        <div><h3>Back home</h3><p class="note sub">Take a bike at Mass Ave / Amherst, return it at Vassar St or Sidney / Erie</p><div id="trip-pm"></div></div>
+      </div>
+      <div class="key"><span><i class="v0b"></i>Bike: station balance and weather look fine</span><span><i class="v1b"></i>Possible: have a backup plan</span><span><i class="v2b"></i>Walk or bus</span></div>
     </div>
     <div class="side">
-      <h3 id="adv-h">Advice</h3>
+      <h3 id="adv-h">Summary</h3>
       <ul class="advice" id="advice"></ul>
+      <h3>Alternatives</h3>
+      <ul class="advice">
+        <li><b>Walk</b>: Vassar St or Sidney / Erie to Mass Ave / Amherst is about 1.1 km, roughly 15 minutes.</li>
+        <li><b>Shuttle or bus</b>: MIT shuttles and MBTA buses, see <a href="https://transportation.mit.edu/">MIT Parking &amp; Transportation</a> or the <a href="https://www.mbta.com/trip-planner">MBTA trip planner</a> for current times.</li>
+      </ul>
       <h3>The week at a glance</h3>
-      <p class="note" style="margin-bottom:6px">Busiest hour per station; click a day to see it.</p>
+      <p class="note" style="margin-bottom:6px">Click a day to see it.</p>
       <div class="scroll"><table id="week"></table></div>
       <p class="note" id="src"></p>
     </div>
   </div>
   <p class="err" id="err"></p>
 </div></header>
+
+<section class="band alt"><div class="wrap">
+  <h2>Hour by hour at each station</h2>
+  <p>The planner above is built from these numbers: expected pickups per hour, and how far each station has drifted from its morning state. A station loses bikes when more people take one than return one; Vassar St, a residential station, typically loses about 30 bikes by 9:00 and close to 40 by 10:00 on a term weekday, while Mass Ave / Amherst, in front of Building 7, fills up.</p>
+  <div class="board" id="board" aria-live="polite"></div>
+  <div class="key"><span><i class="lv-q"></i>Quiet</span><span><i class="lv-b"></i>Busy: among the busiest 40% of hours in this station's typical week (at least 3 pickups)</span><span><i class="lv-vb"></i>Very busy: busiest 10% (at least 6)</span></div>
+  <p class="note">Each cell: expected pickups, then the balance since 5:00 compared with the station's docks (for example "−30 of 53" means about 30 more bikes taken than returned). Bars share one scale across stations.</p>
+</div></section>
 
 <section class="band alt"><div class="wrap cols">
   <div>
@@ -142,7 +170,8 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
       <li>weather forecast: temperature, rain, snow, wind, humidity</li>
       <li>history: average pickups at the same weekday and hour 7 to 14 weeks earlier, and on the same day one year earlier</li>
     </ul>
-    <p><b>Output:</b> expected number of pickups in that hour. <b>Training labels:</b> real pickup counts from 2.2 million trips.</p>
+    <p><b>Output:</b> expected number of pickups in that hour. A second model with the same kind of inputs forecasts <b>returns</b> (drop-offs). <b>Training labels:</b> real pickup and return counts from the trip records.</p>
+    <p><b>From forecasts to "bike or walk":</b> pickups minus returns, added up from 5:00, tell how many bikes a station has lost (or gained) since the morning. Compared with its docks (Vassar St 53, Sidney / Erie 19, Mass Ave / Amherst 31) this gives a risk: 40% of the docks lost means it may run low, 70% means it may be out of bikes, and the same in the other direction for free docks. Heavy rain, snow, strong wind or very cold weather add a warning of their own.</p>
     <p class="note">Why history from 7 weeks ago and not yesterday? Bluebikes publishes trip data once a month, up to about 6 weeks late, so yesterday's rides are never available. A second model that does use yesterday's rides is evaluated below as a comparison: it is only slightly better.</p>
   </div>
   <div>
@@ -182,6 +211,11 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
   <p class="note">"Planning" methods only use history at least 7 weeks old, as on this page. "Day-ahead" methods assume yesterday's rides were known; they show how much fresher data would help (very little).</p>
   <h3>My three stations</h3>
   <div class="scroll"><table id="t-focus"></table></div>
+  <h3>Returns and the empty / full estimate</h3>
+  <p>The planner needs returns too, and what matters is the running balance (pickups minus returns since 5:00) at my three stations. The table checks both against the real 2026 trips. "Risk level agreement" is how often the planner's level (low / medium / high, for no bike or no free dock) equals the level computed from the trips that actually happened.</p>
+  <div class="scroll"><table id="t-net"></table></div>
+  <p>Read honestly: in about 87% of the hours that really were critical the planner at least warns, but a simple rule warns just as often. The model's real gain is telling <i>how</i> critical an hour is, flagging more than three times as many truly high-risk hours as "walk / bus". In roughly one critical hour in eight the planner still says "Bike", so a backup plan is wise on busy weekday mornings.</p>
+  <p class="note">What this cannot check: how many bikes really stood in the station, because the published data has trips but not dock counts. The real fill level also depends on how full the station was at 5:00 and on Bluebikes trucks moving bikes, so the planner is an estimate of the trend, not a dock count.</p>
   <h3>Where it wins and where it still fails (MAE by condition)</h3>
   <div class="scroll"><table id="t-cond"></table></div>
   <div class="cols" style="margin-top:24px">
@@ -233,7 +267,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
       <li>Cleaning drops unreadable timestamps and trips under 1 minute or over 24 hours, and stops with a clear message if a file has an unexpected format.</li>
       <li>The command-line tool rejects unknown or ambiguous stations, unreadable dates, dates outside the data range and impossible weather such as negative rain.</li>
       <li>If the weather forecast cannot be downloaded, the forecast uses historical averages and says so on this page; if trip data is late, it uses the history that is available. If the forecast is older than its first day, the page says so instead of calling it "today".</li>
-      <li>21 automated tests cover these cases and check that the live forecast computes its inputs exactly as in training.</li>
+      <li>23 automated tests cover these cases and check that the live forecast computes its inputs exactly as in training.</li>
     </ul>
   </div>
 </div></section>
@@ -246,6 +280,8 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
       <li>November and December, with exams, holidays and snow, are not in the test period.</li>
       <li>MIT term dates are approximate and treated as a single on/off flag.</li>
       <li>Only 20 stations around MIT; the results may not carry over to other areas.</li>
+      <li>The bike / walk advice assumes each station starts the day in a normal state and ignores trucks that move bikes; it is an estimate of the trend from forecast trips, not a dock count, and it could not be validated against real dock data.</li>
+      <li>The weather thresholds (2 mm/h rain, any snow, −8°C, 40 km/h wind) are my own rules of thumb, not learned.</li>
       <li>"Busy" and "very busy" compare each station with its own last year, not with how many docks it has.</li>
     </ul>
   </div>
@@ -283,47 +319,88 @@ const dayName=(i,long)=>fresh&&i===0?"Today":fresh&&i===1?"Tomorrow":dayDate(i).
 const level=(v,s)=>v>=s.very_busy?"vb":v>=s.busy?"b":"q";
 const LV={q:"quiet",b:"busy",vb:"very busy"};
 const hh=h=>h+":00";
-
+const V="M32042",SD="M32047",MA="M32006";
+const VERD=["Bike","Possible","Walk / bus"];
+const AM=[6,7,8,9,10,11,12],PM=[15,16,17,18,19,20,21,22];
+/* balance since 5:00 as a share of the docks: >0 station losing bikes, <0 filling up */
+const share=(s,i)=>F.stations[s].cum[i]/F.stations[s].capacity;
+const lvl=x=>x>=F.risk.high?2:x>=F.risk.medium?1:0;
+const emptyRisk=(s,i)=>lvl(share(s,i)),fullRisk=(s,i)=>lvl(-share(s,i));
+function weather(i){
+  const p=F.precip[i],sn=F.snow[i],t=F.temp[i],w=F.wind[i];
+  if(sn>=0.1)return[2,"snow forecast"];
+  if(p>=2)return[2,`heavy rain, ${p.toFixed(1)} mm/h`];
+  if(p>=0.5)return[1,`light rain, ${p.toFixed(1)} mm/h`];
+  if(t<=-8)return[1,`very cold, ${Math.round(t)}°C`];
+  if(w>=40)return[1,`strong wind, ${Math.round(w)} km/h`];
+  return[0,""];
+}
+function trip(dir,i){
+  const why=[];let o,d;
+  if(dir==="am"){
+    const rv=emptyRisk(V,i),rs=emptyRisk(SD,i);o=Math.min(rv,rs);
+    if(rv>rs)why.push(rs===0?"Vassar St may run low, take one at Sidney / Erie":"Vassar St may run out, Sidney / Erie may run low");
+    else if(o>0)why.push(o===2?"both home stations may be out of bikes":"both home stations may run low");
+    d=fullRisk(MA,i);if(d>0)why.push(d===2?"Mass Ave / Amherst may have no free dock":"Mass Ave / Amherst may be nearly full");
+  }else{
+    o=emptyRisk(MA,i);if(o>0)why.push(o===2?"Mass Ave / Amherst may be out of bikes":"Mass Ave / Amherst may run low");
+    d=Math.min(fullRisk(V,i),fullRisk(SD,i));if(d>0)why.push(d===2?"home stations may be full":"home stations may be nearly full");
+  }
+  const [w,wt]=weather(i);if(w>0)why.push(wt);
+  return{v:Math.max(o,d,w),why:why.length?why.join("; "):"enough bikes and free docks expected"};
+}
+function tripList(el,dir,hours){
+  const o=day*24;
+  $(el).innerHTML=hours.map(t=>{const r=trip(dir,o+t);return`<div class="row"><div class="t">${hh(t)}</div><div class="v v${r.v}">${VERD[r.v]}</div><div class="why">${esc(r.why)}</div></div>`}).join("");
+}
+function sum(dir,hours,d){
+  const r=hours.map(t=>trip(dir,d*24+t).v),worst=Math.max(...r),first=r.findIndex(v=>v>0),bad=r.findIndex(v=>v===2);
+  if(worst===0)return{worst,text:"bike fine"};
+  if(r.every(v=>v===2))return{worst,text:"walk / bus"};
+  if(first===0){const ok=r.findIndex(v=>v===0);return{worst,text:ok>0?`bike from ${hh(hours[ok])}`:bad>=0?`walk / bus from ${hh(hours[bad])}`:"backup needed"}}
+  return{worst,text:`bike until ${hh(hours[first])}`};
+}
 function dayTabs(){
   $("days").innerHTML=Array.from({length:F.n_hours/24},(_,i)=>`<button type="button" data-d="${i}" aria-pressed="${i===day}">${esc(dayName(i))}</button>`).join("");
   $("days").querySelectorAll("button").forEach(b=>b.onclick=()=>{day=+b.dataset.d;renderLive()});
 }
-
+function advice(){
+  const o=day*24,items=[],dn=dayName(day,true);
+  $("adv-h").textContent="Summary for "+(fresh&&day<2?dn.toLowerCase():dn);
+  const say=(dir,hours,label)=>{const r=hours.map(t=>trip(dir,o+t)),first=r.findIndex(x=>x.v>0),bad=r.findIndex(x=>x.v===2);
+    if(first<0)return`<b>${label}</b>: a bike looks fine all ${dir==="am"?"morning":"evening"}.`;
+    let t=first>0?`<b>${label}</b>: bike is fine until ${hh(hours[first])}; after that ${esc(r[first].why)}.`:`<b>${label}</b>: from ${hh(hours[0])} ${esc(r[0].why)}.`;
+    if(bad>=0&&bad!==first)t+=` From ${hh(hours[bad])} walking or the bus is safer.`;else if(bad>=0)t+=" Walking or the bus is safer then.";
+    const ok=first===0?r.findIndex(x=>x.v===0):-1;if(ok>0)t+=` A bike looks fine again from ${hh(hours[ok])}.`;
+    return t};
+  items.push(say("am",AM,"To campus"),say("pm",PM,"Back home"));
+  const dayPrecip=Math.max(...F.precip.slice(o+6,o+23));
+  if(F.snow.slice(o+6,o+23).some(v=>v>=0.1))items.push("Snow is forecast. Snow days are rare in the training data, so treat this day's numbers with extra care.");
+  else if(dayPrecip>=2)items.push(`Heavy rain expected at times (up to ${dayPrecip.toFixed(1)} mm/h). Fewer people ride then, so stations drain more slowly, but the ride itself is unpleasant.`);
+  $("advice").innerHTML=items.map(x=>`<li>${x}</li>`).join("");
+}
 function board(){
-  const o=day*24,max=Math.max(1,...FOCUS.flatMap(s=>F.stations[s].pred.slice(o+H0,o+H1+1)));
-  let h=`<div class="hd">Time</div><div class="hd">Weather</div>`+FOCUS.map(s=>`<div class="hd">${esc(SHORT[s])}</div>`).join("");
+  const o=day*24,max=Math.max(1,...[V,SD,MA].flatMap(s=>F.stations[s].pred.slice(o+H0,o+H1+1)));
+  let h=`<div class="hd">Time</div><div class="hd">Weather</div>`+FOCUS.map(s=>`<div class="hd">${esc(SHORT[s])} <span class="risk">(${F.stations[s].capacity} docks)</span></div>`).join("");
   for(let t=H0;t<=H1;t++){
     const i=o+t,p=F.precip[i],sn=F.snow[i],wet=p>=0.5||sn>=0.1;
     const wx=`${Math.round(F.temp[i])}°C`+(sn>=0.1?" · snow":p>=0.5?` · ${p.toFixed(1)} mm`:"");
     h+=`<div class="t">${hh(t)}</div><div class="w${wet?" rain":""}">${esc(wx)}</div>`;
-    h+=FOCUS.map(s=>{const S=F.stations[s],v=S.pred[i],l=level(v,S);return`<div class="cell ${l}"><div class="bar lv-${l}" style="width:${Math.max(2,v/max*48).toFixed(1)}%"></div><span>${Math.round(v)}<span class="hide-s"> · ${LV[l]}</span></span></div>`}).join("");
+    h+=FOCUS.map(s=>{const S=F.stations[s],v=S.pred[i],l=level(v,S),c=Math.round(S.cum[i]),hi=emptyRisk(s,i)===2||fullRisk(s,i)===2;
+      return`<div class="cell ${l}"><div class="bar lv-${l}" style="width:${Math.max(2,v/max*40).toFixed(1)}%"></div><span>${Math.round(v)}<span class="hide-s"> · ${LV[l]}</span> <span class="risk${hi?" hi":""}">${c>0?"−":c<0?"+":"±"}${Math.abs(c)} of ${S.capacity}</span></span></div>`}).join("");
   }
   $("board").innerHTML=h;
 }
-
-function advice(){
-  const o=day*24,items=[],dn=dayName(day,true);
-  $("adv-h").textContent="Advice for "+(fresh&&day<2?dn.toLowerCase():dn);
-  const peak=(s,a,b)=>{const p=F.stations[s].pred;let best=a;for(let t=a;t<=b;t++)if(p[o+t]>p[o+best])best=t;return best};
-  FOCUS.forEach(s=>{const S=F.stations[s],t=peak(s,H0,H1),v=S.pred[o+t];items.push(`<b>${esc(SHORT[s])}</b>: busiest around ${hh(t)}, about ${Math.round(v)} pickups (${LV[level(v,S)]}).`)});
-  const tv=peak("M32042",7,10),V=F.stations.M32042,Sd=F.stations.M32047;
-  if(level(V.pred[o+tv],V)!=="q")items.push(`Leaving in the morning? At ${hh(tv)} Vassar St expects about ${Math.round(V.pred[o+tv])} pickups, Sidney / Erie St (about 250 m north) only ${Math.round(Sd.pred[o+tv])}, so fewer people compete for its bikes. Leave before ${tv-1}:45 or try Sidney.`);
-  const mr=Math.max(...F.precip.slice(o+7,o+11));
-  if(mr>=1)items.push(`Rain in the morning rush (up to ${mr.toFixed(1)} mm/h): the model expects fewer riders than on a dry ${dayDate(day).toLocaleDateString("en-US",{weekday:"long"})}.`);
-  if(F.snow.slice(o,o+24).some(v=>v>=0.1))items.push("Snow is forecast: demand usually drops sharply, and snow days are rare in the training data, so this forecast is less certain.");
-  $("advice").innerHTML=items.map(x=>`<li>${x}</li>`).join("");
-}
-
 function week(){
-  let h=`<thead><tr><th>Day</th>${FOCUS.map(s=>`<th>${esc(SHORT[s].replace("MIT ",""))}</th>`).join("")}</tr></thead><tbody>`;
+  let h=`<thead><tr><th>Day</th><th>To campus</th><th>Back home</th></tr></thead><tbody>`;
   for(let d=0;d<F.n_hours/24;d++){
-    h+=`<tr tabindex="0" data-d="${d}" aria-selected="${d===day}"><td>${esc(dayName(d))}</td>`+FOCUS.map(s=>{const S=F.stations[s],p=S.pred.slice(d*24+H0,d*24+H1+1),m=Math.max(...p),l=level(m,S);return`<td><span class="chip lv-${l}"></span>${hh(p.indexOf(m)+H0)}</td>`}).join("")+"</tr>";
+    const a=sum("am",AM,d),b=sum("pm",PM,d);
+    h+=`<tr tabindex="0" data-d="${d}" aria-selected="${d===day}"><td>${esc(dayName(d))}</td><td><span class="chip v${a.worst}b"></span>${esc(a.text)}</td><td><span class="chip v${b.worst}b"></span>${esc(b.text)}</td></tr>`;
   }
   $("week").innerHTML=h+"</tbody>";
   $("week").querySelectorAll("tr[data-d]").forEach(r=>{const go=()=>{day=+r.dataset.d;renderLive()};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
 }
-
-function renderLive(){dayTabs();board();advice();week()}
+function renderLive(){dayTabs();tripList("trip-am","am",AM);tripList("trip-pm","pm",PM);advice();board();week()}
 
 /* ---------- evaluation ---------- */
 const MODELS=["Same hour last week","Weekday-hour average","Recent profile, 7-14 weeks ago","Ridge regression","Gradient boosting (no weather)","Gradient boosting","Gradient boosting (7-day planning)"];
@@ -344,6 +421,14 @@ function fillEval(){
   table($("t-cond"),["Condition","Hours",...FM.map(k=>SHORTM[k])],Object.entries(m.by_condition).map(([k,v])=>[k,num(v.n_hours),...FM.map(x=>f2(v[x]))]));
   const c=D.cleaning;
   table($("t-clean"),["Cleaning step","Count"],[["Trips in all files",num(c.rows_total)],["Removed: under 1 minute",num(c.dropped_under_1min)],["Removed: over 24 hours",num(c.dropped_over_24h)],["Pickups kept at 20 MIT-area stations",num(c.mit_area_pickups_kept)],["Station-days flagged closed",num(c.station_days_flagged_closed)]]);
+  if(m.net_flow&&m.dropoffs){const n=m.net_flow,G="Gradient boosting (7-day planning)",A="Weekday-hour average",pc=x=>x==null?"–":Math.round(x*100)+"%";
+    table($("t-net"),["Check (test period 2026)","Non-AI rule","Planning model"],[
+      ["Returns per station-hour: MAE",f2(m.dropoffs[A].MAE),f2(m.dropoffs[G].MAE)],
+      ["Running balance since 5:00: MAE in bikes",f2(n[A].cum_net_MAE),f2(n[G].cum_net_MAE)],
+      ["Risk level agreement",pc(n[A].risk_level_accuracy),pc(n[G].risk_level_accuracy)],
+      ["High-risk hours caught as high (recall)",pc(n[A].high_risk_recall),pc(n[G].high_risk_recall)],
+      ["High-risk hours with at least a warning (\"Possible\" or worse)",pc(n[A].high_risk_warned),pc(n[G].high_risk_warned)],
+      ["High-risk warnings that were right (precision)",pc(n[A].high_risk_precision),pc(n[G].high_risk_precision)]]);}
   const sp=m.split,tot=sp.n_train+sp.n_val+sp.n_test;
   $("split").innerHTML=[["tr","Train · Apr 2023 – Jun 2025",sp.n_train],["va","Validation · H2 2025",sp.n_val],["te","Test · Jan – Oct 2026",sp.n_test]].map(([c,l,n])=>`<div class="${c}" style="width:${(n/tot*100).toFixed(1)}%" title="${esc(l)}">${esc(l)}</div>`).join("");
 }

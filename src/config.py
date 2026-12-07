@@ -40,3 +40,12 @@ MIT_AREA_STATIONS = {
 
 # Location used for weather (MIT campus).
 LAT, LON = 42.3601, -71.0942
+
+# Dock capacity of the focus stations, from the Bluebikes GBFS feed
+# https://gbfs.lyft.com/gbfs/1.1/bos/en/station_information.json (retrieved 2026-12-06).
+CAPACITY = {"M32042": 53, "M32047": 19, "M32006": 31}
+
+# Empty/full risk: cumulative net flow since DAY_START_HOUR as a share of the docks.
+# Net outflow (more pickups than drop-offs) -> risk of no bike; net inflow -> risk of no free dock.
+DAY_START_HOUR = 5
+RISK_MEDIUM, RISK_HIGH = 0.4, 0.7
